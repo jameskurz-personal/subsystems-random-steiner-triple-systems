@@ -8,7 +8,7 @@ In 1980 Robert Quackenbush conjectured that it almost never happens. In 2021 Dan
 
 There is a second way for a schedule to be free of internal structure. It may have no way of being folded down to a smaller schedule, and mathematicians then call it *simple*. Here the share tends to **100%**, and the exceptions are extraordinarily rare.
 
-[Read the paper (PDF)](paper/paper.pdf) · [Formal statements](lean/StsSubsystemsChallenge.lean) · [Formal proof](lean/StsSubsystems/)
+[Read the paper (PDF)](paper/paper.pdf) · [Formal statements](lean/StsSubsystemsChallenge.lean) · [Formal proof](lean/StsSubsystems/) · [Zenodo DOI](https://doi.org/10.5281/zenodo.25760930) · [Hexagon](https://hexagonmath.org/abs/2612.11367)
 
 ## Main results
 
