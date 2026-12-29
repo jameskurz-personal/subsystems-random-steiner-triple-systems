@@ -1,0 +1,93 @@
+name: Verify
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: verify-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  hygiene-and-python:
+    name: Hygiene and exact Python checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Check module headers and forbidden tokens
+        run: |
+          python3 - << 'PY'
+          import pathlib, re, sys
+          def strip_comments(s):
+              out, i, depth, n = [], 0, 0, len(s)
+              while i < n:
+                  if depth == 0 and s[i:i+2] == "--":
+                      j = s.find("\n", i)
+                      if j == -1: break
+                      out.append("\n"); i = j + 1
+                  elif s[i:i+2] == "/-":
+                      depth += 1; i += 2
+                  elif depth > 0 and s[i:i+2] == "-/":
+                      depth -= 1; i += 2
+                  elif depth == 0:
+                      out.append(s[i]); i += 1
+                  else:
+                      if s[i] == "\n": out.append("\n")
+                      i += 1
+              return "".join(out)
+          bad = []
+          for p in sorted(pathlib.Path("lean").rglob("*.lean")):
+              if ".lake" in p.parts:
+                  continue
+              text = p.read_text(encoding="utf-8")
+              first = next((l.strip() for l in text.splitlines() if l.strip()), "")
+              if first != "module":
+                  bad.append(f"missing module header: {p}")
+              if p.name != "StsSubsystemsChallenge.lean":
+                  code = strip_comments(text)
+                  for tok in ("sorry", "admit", "native_decide", "unsafe"):
+                      if re.search(rf"\b{tok}\b", code):
+                          bad.append(f"forbidden token {tok} in {p}")
+          if bad:
+              print("\n".join(bad))
+              sys.exit(1)
+          print("Lean hygiene OK")
+          PY
+      - name: Run exact Python verification scripts
+        run: python3 -W error scripts/verify_quackenbush.py
+
+  lean:
+    name: Lean 4.37.0 build, axiom audit, comparator, and kernel replay
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - name: Free disk space
+        run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+      - name: Install elan
+        run: |
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Fetch Mathlib cache
+        working-directory: lean
+        run: lake exe cache get
+      - name: Strict build (zero warnings)
+        working-directory: lean
+        run: |
+          lake build --wfail StsSubsystems StsSubsystemsSolution StsSubsystemsAudit
+          lake build StsSubsystemsChallenge
+      - name: Axiom audit, comparator, and kernel replay
+        working-directory: lean
+        run: |
+          lake env lean StsSubsystemsAudit.lean
+          lake env lean --run scripts/KernelComparator.lean comparator.json
+          lake env leanchecker StsSubsystemsSolution StsSubsystems StsSubsystemsAudit

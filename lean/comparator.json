@@ -1,0 +1,13 @@
+{
+  "challenge_module": "StsSubsystemsChallenge",
+  "solution_module": "StsSubsystemsSolution",
+  "theorem_names": [
+    "PalomarStsSubsystems.universal_entropy_bound",
+    "PalomarStsSubsystems.greedy_subpacking_extraction",
+    "PalomarStsSubsystems.order_ge_9_rate",
+    "PalomarStsSubsystems.heinlein_ostergard_poisson",
+    "PalomarStsSubsystems.quackenbush_exact_limit",
+    "PalomarStsSubsystems.planar_sts_asymptotic",
+    "PalomarStsSubsystems.simple_sts_asymptotic"
+  ]
+}

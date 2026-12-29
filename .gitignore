@@ -1,0 +1,22 @@
+# Lean / Lake build outputs
+.lake/
+lean/.lake/
+*.olean
+*.ilean
+*.trace
+
+# Python & scratch
+__pycache__/
+*.pyc
+.pytest_cache/
+tmp/
+.DS_Store
+
+# LaTeX intermediates
+*.aux
+*.log
+*.out
+*.toc
+*.fls
+*.fdb_latexmk
+*.synctex.gz

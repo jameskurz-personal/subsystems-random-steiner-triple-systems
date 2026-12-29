@@ -1,0 +1,12 @@
+cff-version: 1.2.0
+title: "Subsystems of Random Steiner Triple Systems"
+message: "If you use this work, please cite it as below."
+type: software
+authors:
+  - family-names: Kurz
+    given-names: James
+    email: james.kurz@gmail.com
+    orcid: "https://orcid.org/0009-0005-1784-7675"
+repository-code: "https://github.com/jameskurz-personal/subsystems-random-steiner-triple-systems"
+license: MIT
+date-released: "2026-12-29"

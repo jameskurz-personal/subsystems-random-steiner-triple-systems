@@ -1,0 +1,841 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs}
+\usepackage{enumitem}
+\usepackage{microtype}
+\usepackage{xcolor}
+\usepackage{hyperref}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue!55!black,
+  citecolor=blue!55!black,
+  urlcolor=blue!55!black,
+  pdftitle={Subsystems of Random Steiner Triple Systems},
+  pdfauthor={James Kurz}
+}
+
+% Theorems and lemmas share one global counter, so that the numbers agree with
+% the Lean docstrings: Theorem 1, Theorem 2, Lemma 3, Lemma 4.
+\emergencystretch=1.5em
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}{Proposition}
+\renewcommand{\theproposition}{\Alph{proposition}}
+\theoremstyle{remark}
+\newtheorem{remark}{Remark}
+
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\PP}{\mathbb{P}}
+\newcommand{\STS}{\mathrm{STS}}
+\newcommand{\TD}{\mathrm{TD}}
+\newcommand{\pmcount}{\mathrm{pm}}
+\newcommand{\per}{\mathrm{per}}
+\newcommand{\dtv}{d_{\mathrm{TV}}}
+\newcommand{\rep}{r}
+\newcommand{\Jlin}{J_{\mathrm{lin}}}
+
+\title{\textbf{Subsystems of Random Steiner Triple Systems}}
+
+\author{James Kurz\thanks{Independent Researcher. Email: \texttt{james.kurz@gmail.com}. ORCID: \href{https://orcid.org/0009-0005-1784-7675}{0009-0005-1784-7675}.}}
+
+\date{December 29, 2026}
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+Let $\mathbf{S}$ be a uniformly random Steiner triple system on $n$ labelled points. We prove that the number $X_{\ge 7}(\mathbf{S})$ of proper subsystems of order at least $7$ converges in distribution to $\mathrm{Poisson}(1/168)$, which establishes Conjecture~1 of Heinlein and \"Osterg\aa rd (arXiv:2104.06825). In particular, $\mathbf{S}$ is planar, meaning that it has no such subsystem, with probability tending to $e^{-1/168} \approx 0.9940652994$, and not to $1$ as Quackenbush conjectured in 1980. Subsystems of order at least $9$ occur with probability $(\frac{1}{432}+o(1))n^{-3}$. We obtain exact $(1+o(1))$-asymptotic counts of the planar systems (constant $e^{65/252}$), of the algebraically simple systems (constant $e^{19/72}$), and of the systems with exactly $j$ proper nontrivial subsystems, namely $(1+o(1))\,S_n e^{-1/168}(1/168)^j/j!$ for each fixed $j$, where $S_n$ is the number of all systems. With high probability these subsystems are disjoint Fano planes, and this fails with probability $(\frac{1}{1152}+o(1))/n$. We find the exact asymptotic probability that the largest, or the smallest, nontrivial subsystem has a given fixed order $w\ge 9$. The probability that $\mathbf{S}$ is not simple is at most $\exp(-(\frac{\log 3}{6}-o(1))n^2)$, and for $n=3m$ with $m$ admissible we determine the number of non-simple systems up to a factor $1+o(1)$ in terms of $S_m$ and the number of Latin squares of order $m$. The proof combines two short elementary ingredients, a non-asymptotic concave entropy bound of Kahn--Lov\'asz type and a greedy extraction of sparse partial systems, with the author's earlier enumeration theorems. Theorem~\ref{thm:main}(1)--(5) (except for the total variation bound in~(2)), Theorem~\ref{thm:entropy} (in discrete form) and Lemma~\ref{lem:greedy} are formally verified in Lean~4.37.0 relative to the pinned \texttt{StsV4} and \texttt{TdHost} libraries. The extensions in Section~\ref{sec:ext} are proved in the paper only.
+\end{abstract}
+
+\section{Introduction}
+
+A \emph{Steiner triple system} of order $n$, denoted $\STS(n)$, is a collection $\mathcal{B}$ of $3$-element subsets (blocks) of $[n] = \{1, \dots, n\}$ such that every pair of distinct points lies in a unique block. Equivalently, $\mathcal{B}$ is a triangle decomposition of the complete graph $K_n$. By Kirkman's theorem (1847), an $\STS(n)$ exists if and only if $n$ is \emph{admissible}, meaning $n \equiv 1, 3 \pmod{6}$. For a graph $G$ let $\TD(G)$ be the number of its triangle decompositions, and let $S_n = \TD(K_n)$ be the number of labelled Steiner triple systems on $[n]$. Throughout, $\mathbf{S}$ is a uniformly random $\STS(n)$, and limits are taken along admissible $n$ unless we say otherwise.
+
+A set $W \subseteq [n]$ of size $w$ is a \emph{subsystem} of $\mathcal{B}$ if the blocks of $\mathcal{B}$ contained in $W$ form an $\STS(w)$ on $W$. Every $\STS(n)$ has subsystems of orders $0$, $1$, $3$ (single blocks) and $n$. We call a subsystem \emph{proper and nontrivial} if $7 \le w < n$; then $w$ is admissible and $w \le (n - 1)/2$. A system is \emph{planar} (or \emph{subsystem-free}) if it has no proper nontrivial subsystem. Let $X_w(\mathbf{S})$ be the number of subsystems of order $w$, and put
+\[
+  X_{\ge 7}(\mathbf{S}) := \sum_{7 \le w < n} X_w(\mathbf{S}), \qquad
+  X_{\ge 9}(\mathbf{S}) := \sum_{9 \le w < n} X_w(\mathbf{S}).
+\]
+
+\paragraph{Notation.} All logarithms are natural, that is, $\log = \ln$. We write $\lambda := 1/168$ and $b_w := w(w-1)/6$ for the number of blocks of an $\STS(w)$. A \emph{partial Steiner triple system} is a set $\mathcal{Q}$ of triples of which any two share at most one point, and $\rep_v(\mathcal{Q})$ is the number of its triples that contain $v$.
+
+\subsection{Background}
+
+In 1980 Quackenbush~\cite{Quackenbush1980} conjectured that almost all Steiner triple systems are planar, that is, $\PP(X_{\ge 7}(\mathbf{S}) = 0) \to 1$. Kwan~\cite{Kwan2016} compared $\mathbf{S}$ with a random $3$-uniform hypergraph and suspected instead that the expected number of Fano planes (subsystems of order $7$) is of constant order, with an asymptotically Poisson distribution. Ferber and Kwan~\cite{FerberKwan2019} also thought it likely that Quackenbush's conjecture is false. Heinlein and \"Osterg\aa rd~\cite{HeinleinOstergard2021} computed the constant in the hypergraph model. There are $S_7 = 30$ labelled Fano planes on seven points, each with seven blocks, and each block is present with probability close to $1/n$, so the expected number is about $30\binom{n}{7}n^{-7} \to 30/7! = 1/168$. For orders above $7$ the same heuristic gives $0$. They stated the following.
+
+\medskip
+\noindent\textbf{Conjecture (Heinlein and \"Osterg\aa rd~\cite[Conjecture~1]{HeinleinOstergard2021}).}
+\emph{As $n \to \infty$ through admissible orders, the distribution of the number of sub-$\STS(w)$s in an $\STS(n)$ tends to the Poisson distribution with expected value $1/168$ for $w = 7$, and with expected value $0$ for $w > 7$.}
+\medskip
+
+They add that the proportion of systems with at least one sub-$\STS(7)$ should therefore be approximately $1 - e^{-1/168} \approx 0.00593$.
+
+The analogous questions for Latin squares go back to McKay and Wanless~\cite{McKayWanless1999} and have recently been settled. Divoux, Kelly, Kennedy, and Sidhu~\cite{DKKS2023} and Gill, Mammoliti, and Wanless~\cite{GMW2024} excluded large subsquares in a random Latin square of order $n$, down to orders $C\sqrt{n \log n}$ and $\sqrt{n}\,(\log n)^{1/2+\varepsilon}$ respectively. Allsop and Wanless~\cite{AllsopWanless2024} excluded all proper subsquares of order at least $4$. Kopfov\'a, Kwan, Montgomery, and Petrova~\cite{KKMP2026} proved that the number of $3 \times 3$ subsquares tends to $\mathrm{Poisson}(1/18)$.
+
+For Steiner triple systems, the asymptotic value of $S_n$ and the limit law $X_7(\mathbf{S}) \to \mathrm{Poisson}(1/168)$ were proved in~\cite{KurzStsV4}. This is the case $w = 7$ of the conjecture, and it already contradicts Quackenbush's. The companion paper~\cite{KurzTdHost} treats nearly complete graphs, and with it subsystems whose order is a small power of $n$. What remained was to exclude every proper subsystem of order $w \ge 9$, up to $w = (n-1)/2$, simultaneously. We do this here.
+
+A second notion must be kept apart from planarity. Each $\STS(n)$ defines a \emph{Steiner quasigroup} $([n], \star)$ by $u \star u = u$ and $\{u, v, u \star v\} \in \mathcal{B}$ for $u \ne v$. The system is \emph{(algebraically) simple} if this quasigroup has no congruence other than equality and the universal relation. Quackenbush proved that a planar system of order $n \ne 9$ is simple (see~\cite{Armanious2003}). The converse fails: a system that contains a Fano plane can be simple, and we show that almost all systems are simple although a proportion $1 - e^{-1/168}$ are not planar.
+
+\subsection{Main result}
+
+\begin{theorem}[Limit law for all proper subsystems]\label{thm:main}
+As $n \to \infty$ along admissible orders $n \equiv 1, 3 \pmod{6}$, the following hold.
+\begin{enumerate}[label=(\arabic*), leftmargin=2em, itemsep=3pt]
+  \item \emph{(Subsystems of order at least $9$.)}
+  \[
+    \E\bigl[X_{\ge 9}(\mathbf{S})\bigr] = \left(\frac{1}{432} + o(1)\right) n^{-3}
+    \qquad\text{and}\qquad
+    \PP\bigl(X_{\ge 9}(\mathbf{S}) \ge 1\bigr) = \left(\frac{1}{432} + o(1)\right) n^{-3}.
+  \]
+  \item \emph{(Poisson law; the Heinlein--\"Osterg\aa rd conjecture.)} We have
+  \[
+    \dtv\bigl(\mathcal{L}(X_{\ge 7}(\mathbf{S})),\, \mathcal{L}(X_7(\mathbf{S}))\bigr)
+    \le \PP\bigl(X_{\ge 9}(\mathbf{S}) \ge 1\bigr)
+    = \left(\frac{1}{432} + o(1)\right) n^{-3},
+  \]
+  and for every fixed integer $k \ge 0$,
+  \[
+    \PP\bigl(X_{\ge 7}(\mathbf{S}) = k\bigr) \longrightarrow e^{-1/168}\,\frac{(1/168)^k}{k!}.
+  \]
+  \item \emph{(Probability of planarity.)}
+  \[
+    \PP\bigl(\mathbf{S}\text{ is planar}\bigr) = \PP\bigl(X_{\ge 7}(\mathbf{S}) = 0\bigr)
+    \longrightarrow e^{-1/168} \approx 0.9940652994.
+  \]
+  \item \emph{(Number of planar systems.)}
+  \[
+    \bigl|\STS_{\mathrm{planar}}(n)\bigr| = (1 + o(1)) \sqrt{\frac{3}{2}}\, e^{65/252}
+    \left(\frac{n}{e^2}\right)^{n(n-1)/6} \exp\!\left(\left(\frac{1}{12} + \frac{\log 2}{2}\right) n\right),
+  \]
+  where $\frac{65}{252} = \frac{19}{72} - \frac{1}{168}$.
+  \item \emph{(Almost all systems are simple.)}
+  For every admissible $n \ge 27$, every non-simple $\STS(n)$ contains a proper subsystem of order at least $9$. Consequently $\PP(\mathbf{S}\text{ is not simple}) \le \PP(X_{\ge 9}(\mathbf{S}) \ge 1) = O(n^{-3})$, and
+  \begin{align*}
+    \bigl|\STS_{\mathrm{simple}}(n)\bigr|
+    &= \bigl(1 + O(n^{-3})\bigr) S_n \\
+    &= (1 + o(1)) \sqrt{\frac{3}{2}}\, e^{19/72}
+    \left(\frac{n}{e^2}\right)^{n(n-1)/6} \exp\!\left(\left(\frac{1}{12} + \frac{\log 2}{2}\right) n\right).
+  \end{align*}
+\end{enumerate}
+\end{theorem}
+
+\paragraph{What the theorem rests on.} The proof uses two earlier results of the author as inputs, stated as Propositions~\ref{prop:stsv4} and~\ref{prop:tdhost} below. The dependence on the first is quantitative. To exclude large subsystems we need the lower bound
+\begin{equation}\label{eq:Sn-lower}
+  \log S_n \ge \frac{n(n-1)}{6}(\log n - 2) + cn, \qquad c = \frac{1}{12} + \frac{\log 2}{2},
+\end{equation}
+for all large admissible $n$. Keevash's theorem~\cite{Keevash2018} determines $\log S_n$ up to an error $o(n^2)$, which is not enough here, because the gain we exploit is only of order $n\log^2 n$.
+
+The theorem is purely asymptotic. The inputs concern repetition numbers up to $\frac12 n^{\alpha}$ with $\alpha < 1/300$, so even a single Fano plane is covered only for $n \ge 6^{300}$. We make no claim about any particular order.
+
+Section~\ref{sec:ext} contains further consequences. They include the number and position of the subsystems, the exact rate for each fixed order, a bound of order $\exp(-cn^2)$ for the probability that $\mathbf{S}$ is not simple, and the same limit law for triangle decompositions of $K_n \setminus F$ when $F$ is sparse.
+
+\subsection{Overview of the proof}
+
+We divide the admissible orders $9 \le w \le (n-1)/2$ into the three regimes of Table~\ref{tab:regimes}.
+
+\begin{table}[h]
+\centering
+\small
+\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{@{}llll@{}}
+\toprule
+\textbf{Regime} & \textbf{Range of $w$} & \textbf{Method} & \textbf{Bound on $\sum \E[X_w]$} \\
+\midrule
+I & $9 \le w \le n^{1/301}$ & Proposition~\ref{prop:tdhost}, Bonferroni & $(\frac{1}{432} + o(1)) n^{-3}$ \\
+II & $n^{1/301} < w \le 2\sqrt{n\log n}$ & Lemma~\ref{lem:greedy}, Proposition~\ref{prop:tdhost} & $\exp(-\Omega(n^{2/301}\log n))$ \\
+III & $2\sqrt{n\log n} < w \le (n - 1)/2$ & Theorem~\ref{thm:entropy}, bound~\eqref{eq:Sn-lower} & $n\exp(-\frac{1}{4} n\log^2 n)$ \\
+\bottomrule
+\end{tabular}
+\caption{The three regimes. The argument for Regime~II in fact works up to $w \le n^{1/2 + 1/1000}$, so the last two regimes overlap by a power of $n$.}
+\label{tab:regimes}
+\end{table}
+
+\emph{Regime III} uses Theorem~\ref{thm:entropy}, an upper bound for $\log\TD(G)$ that holds for \emph{every} finite graph $G$ with $\TD(G) \ge 1$. It is proved by an entropy argument in the tradition of~\cite{Radhakrishnan1997,LinialLuria2013}. We expose the vertices in a random order. A certain set of six points is always distinct, and this gives an exact formula for the conditional mean degree of the graph in which the next matching must be chosen. Concavity of $\log(d!)/d$ and one application of Jensen's inequality then finish the proof, with no concentration estimate and no error term to control. Applied to $K_w$ and to $K_n \setminus K_w$, the bound excludes all orders $w \ge C\sqrt{n\log n}$ for any $C > 1/\sqrt{2}$. This is the same order of magnitude as the bound for Latin squares in~\cite{DKKS2023}.
+
+\emph{Regime II} uses Lemma~\ref{lem:greedy}, a short counting argument. A full $\STS(w)$ has repetition number $(w-1)/2$, which is too large for Proposition~\ref{prop:tdhost}. But every $\STS(w)$ contains a partial system of $\lfloor wr/12 \rfloor$ blocks with all repetition numbers at most $r$. With $r = \lfloor \frac{1}{2} n^{1/301} \rfloor$ this partial system is within the range of Proposition~\ref{prop:tdhost}, and a union bound over all choices of it suffices.
+
+\section{Inputs from \texttt{StsV4} and \texttt{TdHost}}\label{sec:inputs}
+
+We use two results from earlier work of the author. Both have been verified in Lean~4.37.0, and the declarations are listed after each statement.
+
+\begin{proposition}[Number of systems and Fano planes~\cite{KurzStsV4}]\label{prop:stsv4}
+As $n \to \infty$ along admissible orders:
+\begin{enumerate}[label=(\alph*), leftmargin=2em, itemsep=2pt]
+  \item We have
+  \[
+    S_n = (1 + o(1)) \sqrt{\frac{3}{2}}\, e^{19/72}
+    \left(\frac{n}{e^2}\right)^{n(n-1)/6} \exp\!\left(\left(\frac{1}{12} + \frac{\log 2}{2}\right) n\right).
+  \]
+  Equivalently $\log S_n = \frac{n(n-1)}{6}(\log n - 2) + c n + C_0 + o(1)$ with $c = \frac{1}{12} + \frac{\log 2}{2}$ and $C_0 = \frac{19}{72} + \frac{1}{2}\log\frac{3}{2}$. Since $C_0 > 0$, this implies~\eqref{eq:Sn-lower} for all large $n$.
+  \item For every fixed integer $k \ge 0$, $\PP(X_7(\mathbf{S}) = k) \to e^{-1/168}\,(1/168)^k/k!$.
+\end{enumerate}
+\end{proposition}
+
+\noindent In the namespace \texttt{StsV4.Main}, part (a) is \texttt{main\_thm\_1\_1} and \texttt{main\_thm\_1\_1\_log}, and part (b) is \texttt{theorem\_1\_4\_iii\_poisson\_prob}.
+
+\begin{proposition}[Containment of sparse partial systems~{\cite[Corollary~1.4]{KurzTdHost}}]\label{prop:tdhost}
+Fix $\alpha < 1/300$. There is a sequence $\varepsilon(n) \to 0$, depending only on $\alpha$, such that the following holds for every admissible $n$. Let $\mathcal{Q}$ be a partial Steiner triple system on $[n]$ with $b$ blocks and repetition numbers $r_v \le \frac{1}{2} n^{\alpha}$ for all $v$, and let $t_3(\mathcal{Q})$ be the number of triangles in the graph of all pairs covered by $\mathcal{Q}$. Then
+\[
+  \left| \frac{\PP(\mathcal{Q} \subseteq \mathbf{S})}{n^{-b} \exp\!\left(\frac{1}{n}\sum_{v} r_v^2 - \frac{3 b^2}{n^2} - \frac{t_3(\mathcal{Q})}{n}\right)} - 1 \right| \le \varepsilon(n).
+\]
+\end{proposition}
+
+\noindent This is \texttt{PalomarTdHost.cor\_1\_4\_partial}. In particular, if $\mathcal{Q}$ ranges over partial systems with a bounded number of blocks, then $\PP(\mathcal{Q} \subseteq \mathbf{S}) = (1+o(1))n^{-b}$ uniformly.
+
+\section{A concave entropy bound for \texorpdfstring{$\TD(G)$}{TD(G)}}\label{sec:entropy}
+
+For a finite simple graph $G = (V, E)$ and an edge $e = uv \in E$, let $c_G(e) := |N_G(u) \cap N_G(v)|$ denote the codegree of $e$ in $G$. Note that if $\TD(G) \ge 1$, then every edge $e \in E(G)$ lies in at least one triangle of $G$, so $c_G(e) \ge 1$.
+
+\begin{theorem}[Concave entropy bound]\label{thm:entropy}
+Let $G = (V, E)$ be a finite simple graph with $\TD(G) \ge 1$. Define $J(1) := 0$ and, for every integer $c \ge 2$,
+\[
+  J(c) := \frac{1}{3(c - 1)} \int_1^c \frac{\log \Gamma(t + 1)}{t}\,dt.
+\]
+Then
+\begin{equation}\label{eq:univ-entropy}
+  \log \TD(G) \;\le\; \sum_{e \in E(G)} J\bigl(c_G(e)\bigr),
+\end{equation}
+and for every integer $c \ge 2$,
+\begin{equation}\label{eq:jrob}
+  J(c) \;\le\; J_{\mathrm{rob}}(c) := \frac{\log c - 2}{3} + \frac{\log^2 c}{12(c - 1)}
+  + \frac{(2 + \log(2\pi))\log c}{6(c - 1)} + \frac{1}{36 c}.
+\end{equation}
+\end{theorem}
+
+\begin{proof}
+\textbf{Step 1 (random marks and the chain rule).}
+Let $\mathbf{T}$ be uniformly distributed on $\TD(G)$ (so $H(\mathbf{T}) = \log \TD(G)$), and let $\mathbf{p} = (p_v)_{v \in V}$ be i.i.d.\ $\mathrm{Unif}[0,1]$, independent of $\mathbf{T}$. Almost surely all marks $p_v$ are distinct, inducing the decreasing vertex order $p_{v_1} > p_{v_2} > \dots > p_{v_n}$. For each $v \in V$, let $\mathbf{M}_v$ be the set of triangles in $\mathbf{T}$ whose maximum-mark vertex is $v$; then $\mathbf{T} = \bigsqcup_{v \in V} \mathbf{M}_v$.
+
+Conditionally on $\mathbf{p}$ and $\mathbf{M}_{v_1}, \dots, \mathbf{M}_{v_{j-1}}$, the set $R_{v_j} := \{z \in V : p_z < p_{v_j}\}$ and the graph $G_{v_j}$ of edges of $G$ inside $R_{v_j} \cup \{v_j\}$ not yet covered by $\mathbf{M}_{v_1}, \dots, \mathbf{M}_{v_{j-1}}$ are determined, as are the exposed neighborhood $I_{v_j} := N_{G_{v_j}}(v_j)$ and the induced residual graph $H_{v_j} := G_{v_j}[I_{v_j}]$. Every edge $v_j x$ with $x \in I_{v_j}$ must belong to a triangle of $\mathbf{T}$ with maximum-mark vertex $v_j$, so $\mathbf{M}_{v_j}$ corresponds bijectively to a perfect matching of $H_{v_j}$. By independence of $\mathbf{T}$ and $\mathbf{p}$, the chain rule for Shannon entropy, and the maximum-entropy bound $H(X \mid Y) \le \E[\log |\mathrm{supp}(X \mid Y)|]$,
+\begin{equation}\label{eq:chain-pm}
+  \log \TD(G) = H(\mathbf{T} \mid \mathbf{p})
+  = \sum_{j=1}^n H\bigl(\mathbf{M}_{v_j} \mid \mathbf{p}, \mathbf{M}_{v_1}, \dots, \mathbf{M}_{v_{j-1}}\bigr)
+  \le \sum_{v \in V} \E_{\mathbf{T}, \mathbf{p}}\bigl[\log \pmcount(H_v)\bigr].
+\end{equation}
+
+\textbf{Step 2 (the Alon--Friedland and Kahn--Lov\'asz bound for matchings).}
+Let $H$ be any finite simple graph on vertex set $I$ with $\pmcount(H) \ge 1$ (so $d_x := \deg_H(x) \ge 1$ for all $x \in I$) and adjacency matrix $A_H$. We verify $\pmcount(H)^2 \le \per(A_H)$ (Alon--Friedland~\cite{AlonFriedland2008}): fix any linear order on $I$, and map each ordered pair $(M_1, M_2)$ of perfect matchings of $H$ to a permutation $\sigma$ of $I$ with $A_H(x, \sigma(x)) = 1$ by decomposing $M_1 \cup M_2$ into connected components (doubled edges and alternating even cycles of length $\ge 4$), letting $u_{\min}$ be the minimum vertex in each component, and setting $\sigma(x) := M_1(x)$ on vertices at even distance from $u_{\min}$ along the alternating cycle starting with $M_1$ (and $\sigma(x) := M_2(x)$ at odd distance). The cycles of $\sigma$ are exactly the components of $M_1 \cup M_2$, so $u_{\min}$, the even/odd bipartition of every cycle, and hence both $M_1$ and $M_2$ ($M_1 = \sigma$ on even vertices and $\sigma^{-1}$ on odd vertices; $M_2 = \sigma^{-1}$ on even vertices and $\sigma$ on odd vertices) are uniquely reconstructed from $\sigma$. Thus $(M_1, M_2) \mapsto \sigma$ is injective, giving $\pmcount(H)^2 \le \per(A_H)$. Applying the Br\'egman--Minc theorem~\cite{Bregman1973,Radhakrishnan1997} $\per(A_H) \le \prod_{x \in I} (d_x!)^{1/d_x}$ and taking logarithms yields
+\begin{equation}\label{eq:pm-bregman}
+  \log \pmcount(H_v) \le \sum_{x \in I_v} \frac{\log(d_x!)}{2 d_x}, \qquad d_x := \deg_{H_v}(x) \ge 1.
+\end{equation}
+
+\textbf{Step 3 (an exact formula for the mean degree).}
+Fix any decomposition $T \in \TD(G)$, any edge $vx \in E(G)$, and any $p \in (0, 1)$. For each edge $ab \in E(G)$, let $m(a, b)$ denote the unique third vertex such that $\{a, b, m(a, b)\} \in T$.
+\begin{itemize}[leftmargin=1.5em, itemsep=2pt]
+  \item We have $x \in I_v$ if and only if $p_x < p$ and $p_{m(v,x)} < p$ (the triangle $\{v, x, m(v,x)\}$ has maximum mark at $v$). Since $v, x, m(v,x)$ are pairwise distinct, $\PP(x \in I_v \mid p_v = p) = p^2$.
+  \item Condition on $\{x \in I_v, p_v = p\}$, i.e., $p_x < p$ and $p_{m(v,x)} < p$. A vertex $y \in I_v$ is adjacent to $x$ in $H_v$ if and only if $y \in N_G(v) \cap N_G(x)$, $y \in I_v$, and the edge $xy$ is not covered before mark $p$.
+  \begin{itemize}[leftmargin=1.5em, itemsep=1pt]
+    \item For the planted mate $y = m(v, x)$, $y \in I_v$ holds automatically and $\{v, x, y\} \in T$ has its maximum mark at $v$, so $xy \in E(H_v)$ with probability $1$.
+    \item For every $y \in (N_G(v) \cap N_G(x)) \setminus \{m(v, x)\}$, $xy \in E(H_v)$ holds if and only if $p_y < p$, $p_{m(v,y)} < p$, and $p_{m(x,y)} < p$. The six vertices $v, x, m(v,x), y, m(v,y), m(x,y)$ are pairwise distinct: indeed $y \notin \{v, x, m(v,x)\}$ by choice; $m(v,y) \notin \{v, y\}$ as block vertices, $m(v,y) \neq x$ (else $y = m(v,x)$), and $m(v,y) \neq m(v,x)$ (else $\{v, m(v,x)\}$ lies in two distinct blocks of $T$); symmetrically $m(x,y) \notin \{v, x, y, m(v,x)\}$; and $m(v,y) \neq m(x,y)$ (else $\{y, m(v,y)\}$ lies in two distinct blocks $\{v, y, m(v,y)\}$ and $\{x, y, m(v,y)\}$). Hence $\{p_y, p_{m(v,y)}, p_{m(x,y)}\}$ are three independent $\mathrm{Unif}[0,1]$ variables independent of $\{p_x, p_{m(v,x)}\}$, giving $\PP(xy \in E(H_v) \mid x \in I_v, p_v = p) = p^3$.
+  \end{itemize}
+\end{itemize}
+Summing over all $c_G(v,x)$ common neighbors yields the exact identity
+\begin{equation}\label{eq:exact-mean}
+  \E_{\mathbf{p}}\bigl[d_x(H_v) \mid \mathbf{T} = T,\, x \in I_v,\, p_v = p\bigr]
+  = 1 + \bigl(c_G(v, x) - 1\bigr) p^3.
+\end{equation}
+
+\textbf{Step 4 (concavity and Jensen's inequality).}
+Define $g(t) := \frac{\log\Gamma(t+1)}{2t}$ for $t > 0$. Writing $\log\Gamma(t+1) = \int_0^t \psi(s+1)\,ds$ and substituting $s = ut$ gives $g(t) = \frac{1}{2}\int_0^1 \psi(ut + 1)\,du$, so
+\[
+  g''(t) = \frac{1}{2} \int_0^1 u^2 \psi''(ut + 1)\,du < 0 \qquad (\forall\, t > 0),
+\]
+because the tetragamma function satisfies $\psi''(z) = -2\sum_{k=0}^\infty (z+k)^{-3} < 0$ for all $z > 0$. Since $g(d) = \frac{\log(d!)}{2d}$ at every integer $d \ge 1$, Jensen's inequality applied conditionally to~\eqref{eq:exact-mean} gives
+\[
+  \E_{\mathbf{p}}\!\left[\frac{\log(d_x!)}{2 d_x} \,\middle|\, \mathbf{T} = T,\, x \in I_v,\, p_v = p\right]
+  \le g\bigl(1 + (c_G(v, x) - 1) p^3\bigr).
+\]
+Multiplying by $\PP(x \in I_v \mid p_v = p) = p^2$, integrating over $p \in [0,1]$, and summing over all directed edges $(v, x)$ of $G$ (each undirected edge $e \in E(G)$ appears twice, cancelling the factor $1/2$ in $g$), we obtain
+\[
+  \E_{\mathbf{p}}\!\left[\sum_{v \in V} \log\pmcount(H_v) \,\middle|\, \mathbf{T} = T\right]
+  \le \sum_{e \in E(G)} \int_0^1 p^2 \frac{\log\Gamma\bigl(2 + (c_G(e) - 1)p^3\bigr)}{1 + (c_G(e) - 1)p^3}\,dp.
+\]
+If $c_G(e) = 1$, the integrand is $p^2 \log\Gamma(2) = 0 = J(1)$. If $c = c_G(e) \ge 2$, the substitution $t = 1 + (c - 1)p^3$ ($p^2\,dp = \frac{dt}{3(c-1)}$) transforms the integral directly into $J(c)$. Averaging over $\mathbf{T} \sim \mathrm{Unif}(\TD(G))$ and combining with~\eqref{eq:chain-pm}--\eqref{eq:pm-bregman} proves~\eqref{eq:univ-entropy}.
+
+\textbf{Step 5 (an explicit bound for $J$).}
+By Stirling's formula in the form of Robbins~\cite{Robbins1955}, which holds for all real $t \ge 1$ by Binet's formula, $\log\Gamma(t+1) \le t\log t - t + \frac{1}{2}\log(2\pi t) + \frac{1}{12 t}$ for all $t \ge 1$. Dividing by $t$ and integrating from $1$ to $c \ge 2$ gives
+\[
+  \int_1^c \frac{\log\Gamma(t+1)}{t}\,dt
+  \le (c\log c - 2c + 2) + \frac{\log(2\pi)}{2}\log c + \frac{1}{4}\log^2 c + \frac{1}{12}\left(1 - \frac{1}{c}\right).
+\]
+Dividing by $3(c - 1)$ and applying the identities $\frac{c\log c - 2c + 2}{3(c-1)} = \frac{\log c - 2}{3} + \frac{\log c}{3(c-1)}$ and $\frac{1 - 1/c}{36(c-1)} = \frac{1}{36 c}$ yields~\eqref{eq:jrob}.
+\end{proof}
+
+The Lean formalization uses a discrete version of Theorem~\ref{thm:entropy}, in which the marks are replaced by a random permutation and the integral by a finite sum. We describe it in Section~\ref{sec:lean}. The argument in Section~\ref{sec:proof} uses the continuous function $J$ and the explicit constants in~\eqref{eq:jrob}.
+
+\section{Greedy extraction and simplicity}\label{sec:greedy}
+
+\begin{lemma}[Greedy extraction]\label{lem:greedy}
+Let $\mathcal{B}$ be any Steiner triple system of order $w \ge 7$, and let $r$ be an integer with $1 \le r \le (w - 1)/2$. Then $\mathcal{B}$ contains a partial Steiner triple system $\mathcal{Q}_0 \subseteq \mathcal{B}$ such that
+\[
+  |\mathcal{Q}_0| = b_0 := \left\lfloor \frac{w r}{12} \right\rfloor
+  \qquad\text{and}\qquad
+  \max_{v \in [w]} \rep_v(\mathcal{Q}_0) \le r.
+\]
+\end{lemma}
+
+\begin{proof}
+Let $\mathcal{Q} \subseteq \mathcal{B}$ be an inclusion-maximal subset satisfying $\rep_v(\mathcal{Q}) \le r$ for every $v \in [w]$, and let $S_{\mathrm{sat}} := \{v \in [w] : \rep_v(\mathcal{Q}) = r\}$. First,
+\[
+  r |S_{\mathrm{sat}}| \le \sum_{v \in [w]} \rep_v(\mathcal{Q}) = 3 |\mathcal{Q}|
+  \implies |S_{\mathrm{sat}}| \le \frac{3 |\mathcal{Q}|}{r}.
+\]
+Second, by maximality of $\mathcal{Q}$, every unselected block $B \in \mathcal{B} \setminus \mathcal{Q}$ contains at least one vertex of $S_{\mathrm{sat}}$. Since every vertex lies in exactly $\frac{w-1}{2}$ blocks of $\mathcal{B}$,
+\[
+  \frac{w(w-1)}{6} - |\mathcal{Q}| = |\mathcal{B} \setminus \mathcal{Q}|
+  \le |S_{\mathrm{sat}}| \cdot \frac{w - 1}{2}
+  \le \frac{3(w - 1)}{2r} |\mathcal{Q}|.
+\]
+Rearranging and using $r \le (w - 1)/2 \implies \frac{6r}{w - 1} \le 3$ yields
+\[
+  |\mathcal{Q}| \ge \frac{w(w-1)/6}{1 + \frac{3(w-1)}{2r}} = \frac{w r}{9 + \frac{6r}{w - 1}} \ge \frac{w r}{12}.
+\]
+Discarding arbitrary blocks from $\mathcal{Q}$ down to cardinality $b_0 = \lfloor w r / 12 \rfloor$ leaves a partial subsystem $\mathcal{Q}_0 \subseteq \mathcal{B}$ with $\max_v \rep_v(\mathcal{Q}_0) \le r$.
+\end{proof}
+
+\begin{lemma}[Non-simple systems]\label{lem:simple}
+For every admissible $n \ge 27$, every non-simple Steiner triple system $S$ on $[n]$ contains a proper subsystem of order at least $9$.
+\end{lemma}
+
+\begin{proof}
+Let $\sim$ be a nontrivial congruence on the Steiner quasigroup $([n], \star)$ of $S$ (neither equality nor the universal relation).
+\begin{enumerate}[leftmargin=1.5em, itemsep=2pt]
+  \item Every congruence class $C = [a]_\sim$ is closed under $\star$ (if $u \sim a$ and $v \sim a$, then $u \star v \sim a \star a = a$), hence is a subsystem of $S$.
+  \item All congruence classes have the same cardinality $m$. Indeed, if $a \not\sim b$, set $c := a \star b$; the involutive map $x \mapsto x \star b$ bijects $[a]_\sim$ onto $[c]_\sim$, and $x \mapsto a \star x$ bijects $[b]_\sim$ onto $[c]_\sim$, so $|[a]_\sim| = |[c]_\sim| = |[b]_\sim|$.
+  \item Let $q = n / m$ be the number of congruence classes. Since $\sim$ is not equality, some class has size $\ge 2$, and closure under $\star$ forces $m \ge 3$. Since $\sim$ is not universal, there exist $a \not\sim b$, and then $[a]_\sim, [b]_\sim, [a \star b]_\sim$ are three distinct classes, so $q \ge 3$.
+  \item If $q = 3$, then $m = n / 3 \ge 9$ (since $n \ge 27$) and $m < n$, so any class $[a]_\sim$ is a proper subsystem of order $m \ge 9$. If $q \ge 4$, pick $a \not\sim b$ and set $c := a \star b$; then $W := [a]_\sim \cup [b]_\sim \cup [c]_\sim$ is closed under $\star$ (since $\{[a]_\sim, [b]_\sim, [c]_\sim\}$ is a $3$-element sub-quasigroup of $[n]/{\sim}$) and has cardinality $3m \in [9, n - 1]$ since $m \ge 3$ and $3m < qm = n$.
+\end{enumerate}
+In both cases, $S$ contains a proper subsystem of order at least $9$.
+\end{proof}
+
+\section{Proof of Theorem~\ref{thm:main}}\label{sec:proof}
+
+Fix $\alpha := 1/301 < 1/300$. If $W$ is a proper subsystem of an $\STS(n)$ and $x \notin W$, then $u \mapsto x \star u$ is an injection of $W$ into $[n] \setminus (W \cup \{x\})$. Hence $w \le (n - 1)/2$. More generally, the order $a$ of a proper subsystem of an $\STS(w)$ satisfies $2a + 1 \le w$. There is no $\STS(8)$, so $X_{\ge 7}(\mathbf{S}) = X_7(\mathbf{S}) + X_{\ge 9}(\mathbf{S})$ for $n \ge 8$.
+
+\subsection{Regime I: \texorpdfstring{$9 \le w \le n^{1/301}$}{9 <= w <= n\^{}(1/301)}}\label{sec:reg1}
+
+Let $\mathcal{Q}$ be an $\STS(w)$ on a $w$-subset $W \subseteq [n]$. It has $b_w = w(w - 1)/6$ blocks, repetition numbers $(w - 1)/2 \le \frac{1}{2} n^{1/301}$ on $W$ and $0$ elsewhere, and $t_3(\mathcal{Q}) = \binom{w}{3}$. By Proposition~\ref{prop:tdhost},
+\[
+  \PP(\mathcal{Q} \subseteq \mathbf{S})
+  = (1 + o(1))\, n^{-b_w} \exp\!\left(\frac{w(w-1)^2}{4n} - \frac{3 b_w^2}{n^2} - \frac{1}{n}\binom{w}{3}\right)
+  = (1 + o(1))\, n^{-b_w}
+\]
+uniformly for $w \le n^{1/301}$, since $\frac{w(w-1)^2}{4n} - \frac{w(w-1)(w-2)}{6n} = \frac{w(w-1)(w+1)}{12 n} = O(n^{-298/301})$ and $3 b_w^2 / n^2 = O(n^{-598/301})$. We sum over the $\binom{n}{w} S_w$ labelled systems of order $w$ on subsets of $[n]$.
+
+\emph{Order $9$.} Every $\STS(9)$ is isomorphic to the affine plane $\mathrm{AG}(2,3)$, whose automorphism group has order $9 \cdot 8 \cdot 6 = 432$. So $S_9 = 9!/432 = 840$, and $b_9 = 12$ gives
+\[
+  \E[X_9(\mathbf{S})] = (1 + o(1)) \binom{n}{9} \cdot 840 \cdot n^{-12}
+  = \left(\frac{1}{432} + o(1)\right) n^{-3}.
+\]
+
+\emph{Order $13$.} Here $b_{13} = 26$ and $S_{13} = 1{,}197{,}504{,}000 = \frac{5}{26}\cdot 13!$, so $\E[X_{13}(\mathbf{S})] = (\frac{5}{26} + o(1)) n^{-13}$.
+
+\emph{Orders $15 \le w \le n^{1/301}$.} We use $S_w \le \binom{\binom{w}{3}}{b_w} \le (e w)^{b_w}$. For large $n$,
+\begin{align*}
+  \log \E[X_w(\mathbf{S})]
+  &\le \log 2 + w \log n + b_w (1 + \log w) - b_w\log n.
+\end{align*}
+The third term is $O(w^2 \log w)$, and it must be compared with $b_w \log n \approx \frac{w^2}{6}\log n$ when $w$ grows with $n$. Since $\log w \le \frac{1}{301}\log n$ in this regime,
+\[
+  b_w\log n - b_w(1 + \log w) \ge b_w\left(\frac{300}{301}\log n - 1\right) \ge 0.99\, b_w \log n
+\]
+for large $n$. Hence $\E[X_w(\mathbf{S})] \le 2 n^{w - 0.99\, b_w}$. The exponent is $-19.65$ at $w = 15$ and decreases by more than $1$ whenever $w$ increases by $1$, so the sum over $w \ge 15$ is $O(n^{-19})$. Altogether
+\begin{equation}\label{eq:reg1}
+  \sum_{13 \le w \le n^{1/301}} \E[X_w(\mathbf{S})] = O(n^{-13}).
+\end{equation}
+
+\emph{Second moment at order $9$.} Let $\mathcal{Q}_1 \ne \mathcal{Q}_2$ be $\STS(9)$s on $9$-sets $W_1, W_2$ such that $\mathcal{Q}_1 \cup \mathcal{Q}_2$ is a partial system. Then $W_1 \ne W_2$, since two different systems on the same set cannot both lie in one partial system. If both are contained in an $\STS(n)$, then $W_1 \cap W_2$ is closed under $\star$. It is therefore a proper subsystem of $\mathcal{Q}_1$ and has $k \in \{0, 1, 3\}$ points. The union has $18 - k$ points, repetition numbers at most $8$, and $24 - \mathbf{1}_{k = 3}$ blocks. By Proposition~\ref{prop:tdhost},
+\[
+  \E\bigl[X_9(\mathbf{S})(X_9(\mathbf{S}) - 1)\bigr]
+  = \sum_{k \in \{0, 1, 3\}} O\bigl(n^{(18 - k) - (24 - \mathbf{1}_{k=3})}\bigr)
+  = O(n^{-6} + n^{-7} + n^{-8}) = O(n^{-6}).
+\]
+Bonferroni's inequalities $\E[X_9] - \frac{1}{2}\E[X_9(X_9 - 1)] \le \PP(X_9 \ge 1) \le \E[X_9]$ now give $\PP(X_9(\mathbf{S}) \ge 1) = (\frac{1}{432} + o(1)) n^{-3}$.
+
+\subsection{Regime II: \texorpdfstring{$n^{1/301} < w \le 2\sqrt{n\log n}$}{n\^{}(1/301) < w <= 2 sqrt(n log n)}}\label{sec:reg2}
+
+Put $r := \lfloor \frac{1}{2} n^{1/301} \rfloor$ and $b_0 := \lfloor w r / 12 \rfloor$. Since $2r \le n^{1/301} < w$, we have $1 \le r \le (w - 1)/2$ for large $n$. If $W$ is a subsystem of $\mathbf{S}$, then by Lemma~\ref{lem:greedy} the system $\mathbf{S}$ contains a partial system $\mathcal{Q}_0$ on $W$ with $b_0$ blocks and repetition numbers at most $r \le \frac{1}{2} n^{1/301}$. We apply Proposition~\ref{prop:tdhost} to every possible $\mathcal{Q}_0$. The terms $-3 b_0^2/n^2$ and $-t_3(\mathcal{Q}_0)/n$ are not positive and may be dropped, and $\frac{1}{n}\sum_v r_v^2 \le w r^2/n$. Summing over all $W$ first, we bound the expectation itself:
+\begin{align*}
+  \E\bigl[X_w(\mathbf{S})\bigr]
+  &= \sum_{|W| = w} \PP\bigl(W\text{ is a subsystem of }\mathbf{S}\bigr)
+  \le \sum_{|W| = w}\ \sum_{\mathcal{Q}_0 \text{ on } W} \PP(\mathcal{Q}_0 \subseteq \mathbf{S}) \\
+  &\le 2 \binom{n}{w} \binom{\binom{w}{3}}{b_0} n^{-b_0} \exp\!\left(\frac{w r^2}{n}\right)
+  \le 2\, n^w \left(\frac{e w^3}{6 b_0 n}\right)^{b_0} \exp\!\left(\frac{w r^2}{n}\right).
+\end{align*}
+For large $n$ we have $b_0 \ge w r / 13$, and so for $w \le 2\sqrt{n\log n}$
+\begin{equation}\label{eq:reg2-base}
+  \frac{e w^3}{6 b_0 n} \le \frac{13 e}{6}\cdot \frac{w^2}{r n}
+  \le \frac{52 e}{6}\cdot \frac{\log n}{r}
+  \le 20 e\, n^{-1/301} \log n \le n^{-1/302}.
+\end{equation}
+Since $13 \cdot 302 = 3926$, this gives
+\begin{equation}\label{eq:reg2}
+  \log \E\bigl[X_w(\mathbf{S})\bigr]
+  \le \log 2 + w \log n - \frac{b_0}{302}\log n + \frac{w r^2}{n}
+  \le w\log n\left(1 - \frac{r}{3926}\right) + \log 2 + \frac{w r^2}{n}.
+\end{equation}
+Fix any constant $C > 3926$. Because $r \to \infty$ and $r^2/n \to 0$, the terms $w \log n$, $\log 2$ and $w r^2/n$ are eventually absorbed by the difference $(\frac{1}{3926} - \frac{1}{C})\, wr\log n$, so
+\[
+  \log \E\bigl[X_w(\mathbf{S})\bigr] \le -\frac{w r}{C}\log n
+\]
+for all large $n$. For example, with $C = 4000$ the inequality $1 - r/3926 < -r/4000$ holds exactly when $r > 212216.2\ldots$, that is, for every integer $r \ge 212217$. Since $w r \ge \frac{1}{3} n^{2/301}$ for large $n$, summing over the at most $2\sqrt{n\log n}$ orders of this regime gives, for some constant $c_1 > 0$,
+\begin{equation}\label{eq:reg2-sum}
+  \sum_{n^{1/301} < w \le 2\sqrt{n\log n}} \E\bigl[X_w(\mathbf{S})\bigr]
+  \le \exp\bigl(-c_1\, n^{2/301} \log n\bigr) = o(n^{-3}).
+\end{equation}
+
+\begin{remark}\label{rem:overlap}
+The same argument works for all $w \le n^{1/2 + 1/1000}$. There the left side of~\eqref{eq:reg2-base} is $O(n^{1/500 - 1/301}) = o(n^{-1/1000})$, which is still a negative power of $n$, and $b_0/1000$ exceeds every fixed multiple of $w$. The Lean proof divides the last two regimes at $n^{501/1000}$ for this reason.
+\end{remark}
+
+\subsection{Regime III: \texorpdfstring{$2\sqrt{n\log n} < w \le (n - 1)/2$}{2 sqrt(n log n) < w <= (n-1)/2}}\label{sec:reg3}
+
+An $\STS(n)$ has the $w$-set $W$ as a subsystem if and only if it is the union of an $\STS(w)$ on $W$ and a triangle decomposition of $K_n \setminus K_W$, the complete graph with all edges inside $W$ removed. Hence
+\[
+  \E\bigl[X_w(\mathbf{S})\bigr] = \binom{n}{w} \frac{S_w \cdot \TD(K_n \setminus K_w)}{S_n}.
+\]
+The codegrees are as follows.
+\begin{itemize}[leftmargin=1.5em, itemsep=2pt]
+  \item The $\binom{w}{2}$ edges of $K_w$ have codegree $w - 2$.
+  \item The $w(n - w)$ edges of $K_n \setminus K_w$ with one end in $W$ have codegree $n - w - 1 \ge (n - 1)/2$.
+  \item The $\binom{n - w}{2}$ edges of $K_n \setminus K_w$ outside $W$ have codegree $n - 2$.
+\end{itemize}
+Put $A := \frac{w(w-1)}{6}$, $B := \frac{w(n-w)}{3}$ and $D := \frac{(n-w)(n-w-1)}{6}$, so that $A + B + D = \frac{n(n-1)}{6}$ exactly. We apply~\eqref{eq:univ-entropy} and~\eqref{eq:jrob} to $K_w$ and to $K_n \setminus K_w$, and use $\binom{n}{w} \le (en/w)^w$. For $\log S_n$ we use~\eqref{eq:Sn-lower}. The quantity we actually subtract is its quadratic part $\frac{n(n-1)}{6}(\log n - 2)$. This is legitimate because the linear term $cn$ is positive, and it is the point at which the precision of Proposition~\ref{prop:stsv4}(a) is needed. We obtain
+\begin{align*}
+  \log \E\bigl[X_w(\mathbf{S})\bigr]
+  \le M := w\log\frac{en}{w} &+ A\bigl(\log(w-2) - 2\bigr)
+     + B\bigl(\log(n-w-1) - 2\bigr) \\
+  & + D\bigl(\log(n-2) - 2\bigr)
+     - (A + B + D)(\log n - 2) + \mathcal{E}(n, w),
+\end{align*}
+where
+\[
+  \mathcal{E}(n, w) = \binom{w}{2}\frac{\log^2(w-2)}{12(w-3)}
+  + w(n-w)\frac{\log^2(n-w-1)}{12(n-w-2)}
+  + \binom{n-w}{2}\frac{\log^2(n-2)}{12(n-3)} + O(n\log n).
+\]
+The terms containing $-2$ cancel exactly. The logarithms do not cancel exactly, but we only need an upper bound. We have $\log(w-2) \le \log w$, $\log(n-w-1) \le \log(n-w)$ and $\log(n-2) \le \log n$, and making these three replacements can only increase the right-hand side. Therefore $M \le T$, where
+\begin{equation}\label{eq:T}
+  T := w\log\frac{en}{w} + \frac{w(w-1)}{6}\log\frac{w}{n}
+    + \frac{w(n-w)}{3}\log\!\left(1 - \frac{w}{n}\right) + \mathcal{E}(n, w).
+\end{equation}
+
+\emph{Subrange IIIa: $2\sqrt{n\log n} < w \le n / \log n$.} The third part of $\mathcal{E}$ is at most $(\frac{1}{24} + o(1)) n\log^2 n$, and the first two parts are $O(w \log^2 n) = O(n\log n)$. The function $w(w-1)\log(w/n)$ is decreasing on $[1, n/e]$, and at $w = 2\sqrt{n\log n}$ we have $\frac{w(w-1)}{6}\log\frac{w}{n} = -\frac{1}{3} n\log^2 n + O(n\log n\log\log n)$. The third term of $T$ is negative and the first is $O(n \log n)$. Hence $\log \E[X_w(\mathbf{S})] \le -(\frac{1}{3} - \frac{1}{24} - o(1)) n\log^2 n = -(\frac{7}{24} - o(1)) n\log^2 n$.
+
+\emph{Subrange IIIb: $n / \log n < w \le (n - 1)/2$.} With $\theta = w/n \in (0, \frac12]$, the coefficient of $n \log^2 n$ in $\mathcal{E}$ is at most $\frac{\theta}{24} + \frac{\theta}{12} + \frac{(1-\theta)^2}{24} + o(1) = \frac{1 + \theta + \theta^2}{24} + o(1) \le \frac{7}{96} + o(1)$. On the other hand,
+\[
+  \frac{w(n-w)}{3}\log\!\left(1 - \frac{w}{n}\right) \le -\frac{w^2(n-w)}{3n} \le -\frac{w^2}{6} \le -\frac{n^2}{6\log^2 n},
+\]
+which exceeds $n\log^2 n$ in absolute value by a factor of order $n/\log^4 n$. The second term of $T$ is negative.
+
+In both subranges $\log \E[X_w(\mathbf{S})] \le -\frac14 n \log^2 n$ for large $n$, and so
+\begin{equation}\label{eq:reg3-sum}
+  \sum_{2\sqrt{n\log n} < w \le (n-1)/2} \E\bigl[X_w(\mathbf{S})\bigr]
+  \le n \exp\!\left(-\frac{1}{4} n\log^2 n\right) = o(n^{-3}).
+\end{equation}
+
+\subsection{Conclusion}
+
+\emph{Part (1).} By~\eqref{eq:reg1}, \eqref{eq:reg2-sum} and~\eqref{eq:reg3-sum}, $\E[X_{\ge 9}(\mathbf{S})] = \E[X_9(\mathbf{S})] + O(n^{-13}) + o(n^{-3}) = (\frac{1}{432} + o(1)) n^{-3}$. Markov's inequality gives the upper bound for $\PP(X_{\ge 9}(\mathbf{S}) \ge 1)$, and the lower bound follows from $\PP(X_{\ge 9}(\mathbf{S}) \ge 1) \ge \PP(X_9(\mathbf{S}) \ge 1)$.
+
+\emph{Part (2).} Since $X_{\ge 7} = X_7 + X_{\ge 9}$, the coupling inequality gives $\dtv(\mathcal{L}(X_{\ge 7}(\mathbf{S})), \mathcal{L}(X_7(\mathbf{S}))) \le \PP(X_{\ge 9}(\mathbf{S}) \ge 1)$, which tends to $0$ by Part~(1). The limit law follows from Proposition~\ref{prop:stsv4}(b).
+
+\emph{Part (3)} is the case $k = 0$ of Part~(2).
+
+\emph{Part (4).} We have $|\STS_{\mathrm{planar}}(n)| = S_n \cdot \PP(X_{\ge 7}(\mathbf{S}) = 0) = (e^{-1/168} + o(1)) S_n$. Insert Proposition~\ref{prop:stsv4}(a) and $\frac{19}{72} - \frac{1}{168} = \frac{65}{252}$.
+
+\emph{Part (5).} The first statement is Lemma~\ref{lem:simple}. It gives $\PP(\mathbf{S}\text{ is not simple}) \le \PP(X_{\ge 9}(\mathbf{S}) \ge 1) = O(n^{-3})$ by Part~(1), and the count follows. \qed
+
+\section{Further consequences and extensions}\label{sec:ext}
+
+The results of this section are proved here on paper and are not part of the Lean development. We keep the notation $\lambda = 1/168$ and $b_w = w(w-1)/6$, and we put
+\[
+  D(w) := b_w - w = \frac{w(w-7)}{6}.
+\]
+Then $D(0) = D(7) = 0$, $D(1) = -1$, $D(3) = -2$, $D(9) = 3$, $D(13) = 13$, $D(15) = 20$, and $D$ is strictly increasing on the admissible integers $w \ge 7$.
+
+\subsection{The number and the position of the subsystems}
+
+For a finite set $\mathcal{P}$ of distinct Fano planes whose union $U$ is a partial system, define the \emph{excess} $\mathrm{ex}(\mathcal{P})$ as the number of blocks of $U$ minus the number of points covered by $U$. By Proposition~\ref{prop:tdhost}, the expected number of copies in $\mathbf{S}$ of a fixed configuration of this kind is $O(n^{-\mathrm{ex}(\mathcal{P})})$. We say that two planes \emph{touch} if they share a point.
+
+\begin{lemma}\label{lem:excess}
+We have $\mathrm{ex}(\mathcal{P}) \ge 0$, with equality if and only if the planes are pairwise disjoint. If at least two pairs of planes in $\mathcal{P}$ touch, then $\mathrm{ex}(\mathcal{P}) \ge 2$.
+\end{lemma}
+
+\begin{proof}
+We add the planes one at a time. Suppose that a new plane $P$ meets the points covered so far in $i$ points and has $s$ blocks that are already present. Its shared blocks lie inside these $i$ points, and $i$ points of a Fano plane contain at most $0,0,0,1,1,2,4,7$ blocks for $i = 0, 1, \dots, 7$. The excess changes by $(7 - s) - (7 - i) = i - s$. This is $0$ if $i = 0$ or if all seven blocks of $P$ are already present, and it is at least $1$ otherwise. So the excess never decreases.
+
+If the earlier planes are pairwise disjoint, then their covered pairs form disjoint copies of $K_7$, and $P$ cannot be contained in their union, because a $7$-clique in that graph is one of the copies and two different planes on the same points do not lie in a common partial system. Thus the first plane that touches an earlier one adds at least $1$, which proves the first claim.
+
+For the second claim, let $A, B$ be a touching pair and add these two planes first. If two planes share two points $u, v$, then their blocks through $u, v$ coincide, because $U$ is a partial system. So two distinct planes share no point, one point, or exactly the three points of a common block. If $A$ and $B$ share a block, the union has $13$ blocks on $11$ points and the excess is already $2$. Otherwise they share exactly one point and the excess is $1$. The covered pairs then form two copies of $K_7$ glued at a point, and every $7$-clique in this graph, or in its union with disjoint copies of $K_7$, is one of the copies. So if every later plane is disjoint from its predecessors, then only the pair $A, B$ touches. If some later plane is not, then the first such plane is not contained in the union of its predecessors, and it adds at least $1$.
+\end{proof}
+
+\begin{theorem}\label{thm:position}
+\begin{enumerate}[label=(\alph*), leftmargin=2em, itemsep=2pt]
+  \item For each fixed $j \ge 0$, the number of labelled $\STS(n)$ with exactly $j$ proper nontrivial subsystems is
+  \[
+    (1 + o(1))\, S_n\, e^{-1/168}\, \frac{(1/168)^j}{j!}.
+  \]
+  The same is true of those in which these $j$ subsystems are pairwise disjoint Fano planes.
+  \item The probability that the proper nontrivial subsystems of $\mathbf{S}$ are \emph{not} pairwise disjoint Fano planes is $\left(\frac{1}{1152} + o(1)\right) n^{-1}$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+The first count in (a) is Theorem~\ref{thm:main}(2) multiplied by $S_n$, since every limiting probability is positive. The second follows from the first and (b).
+
+For (b), let $Y_1$ and $Y_3$ be the numbers of unordered pairs of Fano planes in $\mathbf{S}$ that share exactly one point and exactly one block. Two planes cannot share exactly two points, because subsystems are closed under $\star$. Two planes with one common point cover $13$ points with $14$ blocks. Such a pair is given by the common point, two disjoint $6$-sets, and one of $30$ planes on each side, so
+\[
+  \E[Y_1] = (1 + o(1))\, \frac{1}{2}\cdot\frac{n^{13}}{(6!)^2}\cdot 30^2 \cdot n^{-14}
+  = \left(\frac{900}{2\cdot 720^2} + o(1)\right)\frac1n = \left(\frac{1}{1152} + o(1)\right)\frac1n .
+\]
+Two planes with a common block cover $11$ points with $13$ blocks. A given triple is a block of $30 \cdot 7/\binom{7}{3} = 6$ of the $30$ planes on a given $7$-set, so $\E[Y_3] \sim \frac{6^2}{2 \cdot 3!\,(4!)^2}\, n^{-2} = \frac{1}{192}\, n^{-2}$. The event in (b) occurs if and only if $Y_1 + Y_3 + X_{\ge 9} \ge 1$. By Theorem~\ref{thm:main}(1) its probability is at most $\E[Y_1] + O(n^{-2})$. It is also at least $\PP(Y_1 \ge 1) \ge \E[Y_1] - \E\bigl[\binom{Y_1}{2}\bigr]$. The last expectation is a sum over finitely many types of configurations of three or four planes with two touching pairs, and each contributes $O(n^{-2})$ by Lemma~\ref{lem:excess}.
+\end{proof}
+
+\subsection{Subsystems of a fixed order}
+
+Let $m_{\max}(\mathbf{S})$ and $m_{\min}(\mathbf{S})$ be the largest and the smallest order of a proper nontrivial subsystem of $\mathbf{S}$. We put $m_{\max} = m_{\min} = 3$ if $\mathbf{S}$ is planar. Let $P_w$ be the number of labelled planar $\STS(w)$.
+
+\begin{theorem}\label{thm:fixed}
+Let $w \ge 9$ be a fixed admissible integer, and let $X_{\ge w}$ be the number of proper subsystems of order at least $w$. Then
+\[
+  \E[X_{\ge w}(\mathbf{S})] \sim \PP(m_{\max}(\mathbf{S}) \ge w) \sim \PP(m_{\max}(\mathbf{S}) = w) \sim \frac{S_w}{w!}\, n^{-D(w)},
+\]
+and
+\[
+  \PP(m_{\min}(\mathbf{S}) = w) = \left(e^{-1/168}\,\frac{P_w}{w!} + o(1)\right) n^{-D(w)} .
+\]
+Moreover $m_{\max}$ and $m_{\min}$ both take the value $3$ with probability tending to $e^{-1/168}$ and the value $7$ with probability tending to $1 - e^{-1/168}$.
+\end{theorem}
+
+\begin{table}[h]
+\centering
+\small
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{@{}rrrl@{}}
+\toprule
+$w$ & $b_w$ & $D(w)$ & $\lim\, n^{D(w)}\, \PP(m_{\max} = w) = S_w/w!$ \\
+\midrule
+$9$ & $12$ & $3$ & $1/432 \approx 0.00231$ \\
+$13$ & $26$ & $13$ & $5/26 \approx 0.1923$ \\
+$15$ & $35$ & $20$ & $14521/315 \approx 46.10$ \\
+\bottomrule
+\end{tabular}
+\caption{The first cases of Theorem~\ref{thm:fixed}. An $\STS(9)$ or $\STS(13)$ has no proper nontrivial subsystem, because $2 \cdot 7 + 1 = 15$. So $P_9 = S_9$ and $P_{13} = S_{13}$.}
+\label{tab:fixed}
+\end{table}
+
+\begin{proof}
+\emph{Largest order.} For fixed $w$, Proposition~\ref{prop:tdhost} gives $\E[X_w] \sim \binom{n}{w} S_w n^{-b_w} \sim (S_w/w!)\, n^{-D(w)}$. Two distinct subsystems of order $w$ meet in a subsystem of order $i$, where $i \in \{0, 1, 3\}$ or $7 \le i \le (w-1)/2$. Their union has $2w - i$ points and $2b_w - b_i$ blocks, so $\E[X_w(X_w - 1)] = \sum_i O(n^{-2D(w) + D(i)})$. Since $D(i) < D(w)$ for all these $i$, this is $o(n^{-D(w)})$, and Bonferroni's inequalities give $\PP(X_w \ge 1) \sim \E[X_w]$.
+
+It remains to see that larger orders are negligible. For $v > w$ in Regime~I we have $\E[X_v] = O(n^{-D(v)})$ for each fixed $v$, and $D(v) \ge D(w) + 1$. For $v \ge 15$ we also have $\E[X_v] \le 2n^{v - 0.99\, b_v}$ uniformly, by Section~\ref{sec:reg1}. Choose a constant $L$ so that $v - 0.99\, b_v \le -D(w) - v$ for all $v \ge L$, use the first bound for $v < L$ and the second for $v \ge L$. Regimes~II and~III contribute less than any power of $n$ by~\eqref{eq:reg2-sum} and~\eqref{eq:reg3-sum}. Hence $\sum_{v > w} \E[X_v] = o(n^{-D(w)})$. The claims for $m_{\max}$ follow from
+\[
+  \PP(X_w \ge 1) - \sum_{v > w}\E[X_v] \le \PP(m_{\max} = w) \le \PP(m_{\max} \ge w) \le \E[X_{\ge w}] .
+\]
+
+\emph{Smallest order.} Let $N$ be the number of planar subsystems of order $w$, and let $\mathcal{A}$ be the event that $\mathbf{S}$ has no proper subsystem of order $v$ with $7 \le v < w$. Then $m_{\min} = w$ if and only if $\mathcal{A}$ holds and $N \ge 1$, so
+\[
+  \E[N \mathbf{1}_{\mathcal{A}}] - \E[N(N-1)] \le \PP(m_{\min} = w) \le \E[N\mathbf{1}_{\mathcal{A}}],
+\]
+where $\E[N(N-1)] \le \E[X_w(X_w-1)] = o(n^{-D(w)})$. Fix a planar $\STS(w)$ $\mathcal{Q}$ on a set $W$. We claim that $\PP(\mathcal{A} \mid \mathcal{Q} \subseteq \mathbf{S}) \to e^{-1/168}$. The result follows, because $\E[N \mathbf{1}_{\mathcal{A}}]$ is the sum of $\PP(\mathcal{Q} \subseteq \mathbf{S})\,\PP(\mathcal{A} \mid \mathcal{Q} \subseteq \mathbf{S})$ over the $\binom{n}{w} P_w$ choices of $\mathcal{Q}$, and by symmetry the second factor takes only boundedly many values for each $n$.
+
+Condition on $\mathcal{Q} \subseteq \mathbf{S}$. By Proposition~\ref{prop:tdhost}, a fixed set of $b$ further triples that is compatible with $\mathcal{Q}$ is contained in $\mathbf{S}$ with probability $(1+o(1))n^{-b}$. A subsystem of order $v$ with $7 \le v < w$ meets $W$ in a subsystem of $\mathcal{Q}$, which has order $i \in \{0, 1, 3\}$ because $\mathcal{Q}$ is planar. The expected number of these subsystems is $O(n^{-D(v) + D(i)})$, which tends to $0$ unless $v = 7$ and $i = 0$. So we only have to consider the number $Z$ of Fano planes disjoint from $W$. Its $j$th factorial moment is
+\[
+  \frac{(n - w)(n-w-1)\cdots(n-w-7j+1)}{(7!)^j}\; 30^j\, (1 + o(1))\, n^{-7j} + O(n^{-1}) \longrightarrow \lambda^j .
+\]
+Here the main term comes from pairwise disjoint planes, and all other $j$-tuples are bounded by Lemma~\ref{lem:excess}. Hence $Z$ converges to $\mathrm{Poisson}(\lambda)$, and $\PP(\mathcal{A} \mid \mathcal{Q} \subseteq \mathbf{S}) = \PP(Z = 0 \mid \mathcal{Q} \subseteq \mathbf{S}) + o(1) \to e^{-1/168}$.
+
+The last statement follows from Theorem~\ref{thm:main}(1) and~(3).
+\end{proof}
+
+\subsection{Non-simple systems}\label{sec:nonsimple}
+
+Theorem~\ref{thm:main}(5) bounds the probability that $\mathbf{S}$ is not simple by $O(n^{-3})$. The true order is far smaller. Let $L_m$ be the number of Latin squares of order $m$ with fixed row, column and symbol sets.
+
+\begin{theorem}\label{thm:nonsimple}
+\begin{enumerate}[label=(\alph*), leftmargin=2em, itemsep=2pt]
+  \item For every admissible $n$, the number of non-simple labelled $\STS(n)$ is at most
+  \begin{equation}\label{eq:cong-sum}
+    \sum_{(m,q)} N(m,q), \qquad N(m, q) := \frac{n!}{(m!)^q\, q!}\; S_q\, S_m^{\,q}\, L_m^{\,b_q},
+  \end{equation}
+  where the sum is over all $m, q \ge 3$ with $mq = n$ and $m, q \equiv 1, 3 \pmod 6$. In particular every $\STS(n)$ is simple if $n$ has no such factorization.
+  \item As $n \to \infty$ along all admissible orders,
+  \[
+    \PP(\mathbf{S}\text{ is not simple}) \le \exp\!\left(-\left(\frac{\log 3}{6} - o(1)\right) n^2\right).
+  \]
+  \item Let $n = 3m$ with $m \equiv 1, 3 \pmod 6$, that is, $n \equiv 3, 9 \pmod{18}$. As $m \to \infty$, the number of non-simple labelled $\STS(3m)$ is
+  \[
+    (1 + o(1))\, \frac{(3m)!}{6\, (m!)^3}\; S_m^{\,3}\, L_m ,
+  \]
+  and $\PP(\mathbf{S}\text{ is not simple}) = \exp(-(\frac{\log 3}{6} + o(1)) n^2)$, so the constant in \textup{(b)} is best possible. Conditionally on being non-simple, $\mathbf{S}$ has with high probability exactly one nontrivial congruence, and this congruence has three classes.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+(a) By the proof of Lemma~\ref{lem:simple}, the classes of a nontrivial congruence are subsystems of a common order $m \ge 3$, and their number $q = n/m$ is at least $3$. The quotient is again a Steiner quasigroup, so $q$ is admissible. A system together with such a congruence is therefore described by a partition of $[n]$ into $q$ classes of size $m$, an $\STS(q)$ on the set of classes, an $\STS(m)$ on each class, and, for each of the $b_q$ blocks of the quotient, a triangle decomposition of the complete tripartite graph on its three classes. Such a decomposition is the same as a Latin square of order $m$. Conversely, any choice of these data gives a system for which the partition is a congruence. So $N(m, q)$ is exactly the number of pairs consisting of a system and a congruence with $q$ classes of size $m$.
+
+(b) We first bound $N(m,q)$. The edges of $K_m$ have codegree $m - 2$, and the $3m^2$ edges of $K_{m,m,m}$ have codegree $m$. By Theorem~\ref{thm:entropy} there is a bounded sequence $\delta_m \ge 0$ with $\delta_m \to 0$ such that
+\[
+  \log S_m \le b_m(\log m - 2 + \delta_m), \qquad \log L_m \le m^2 (\log m - 2 + \delta_m)
+\]
+for all admissible $m \ge 3$. We also use $S_q \le q^{b_q}$, which holds because a system can be built by repeatedly choosing the block through the first uncovered pair. Since $q\, b_m + m^2\, b_q = b_n$,
+\[
+  \log N(m, q) \le n\log n + b_q\log q + b_n(\log m - 2 + \delta_m).
+\]
+Now subtract $\log S_n \ge b_n(\log n - 2)$ from~\eqref{eq:Sn-lower}, and use $\log n = \log m + \log q$ and $\frac{b_q}{b_n} = \frac{q-1}{m(n-1)} \le \frac{1}{m^2}$. For all large $n$,
+\begin{equation}\label{eq:Nmq}
+  \log\frac{N(m,q)}{S_n} \le -b_n\Bigl[\Bigl(1 - \frac{1}{m^2}\Bigr)\log q - \delta_m\Bigr] + n\log n .
+\end{equation}
+Let $q_0 \ge 3$ be fixed. We claim that the bracket is at least $\log q_0 - o(1)$, uniformly over all pairs with $q \ge q_0$. Given $\eta > 0$, choose $m_0$ with $(1 - m^{-2})\log q_0 - \delta_m \ge \log q_0 - \eta$ for $m \ge m_0$. For $m < m_0$ we have $q > n/m_0$, and the bracket is at least $\frac{8}{9}\log(n/m_0) - \sup_m \delta_m \to \infty$. This proves the claim. There are at most $n$ pairs, and $b_n = \frac{n^2}{6} - \frac{n}{6}$, so
+\begin{equation}\label{eq:q0}
+  \sum_{(m,q):\, q \ge q_0} N(m, q) \le S_n \exp\bigl(-(\log q_0 - o(1))\, b_n\bigr).
+\end{equation}
+The case $q_0 = 3$ is (b).
+
+(c) \emph{Lower bound for the main term.} The Egorychev--Falikman theorem~\cite{Egorychev1981,Falikman1981} (van der Waerden's conjecture) gives at least $d^m m!/m^m$ perfect matchings in a $d$-regular bipartite graph with parts of size $m$. Filling a Latin square row by row, with $d = m, m-1, \dots, 1$, we get $L_m \ge (m!)^{2m}/m^{m^2}$ (see~\cite[Chapter~17]{vanLintWilson2001}). Hence $\log L_m \ge m^2(\log m - 2)$. Together with Proposition~\ref{prop:stsv4}(a) for the orders $m$ and $3m$, and with $3b_m + m^2 = b_{3m}$, this yields
+\begin{equation}\label{eq:main-lower}
+  \log\frac{S_m^{\,3}\, L_m}{S_{3m}} \ge -b_{3m}\log 3 - O(m).
+\end{equation}
+
+\emph{Other quotients.} The term with $q = 3$ in~\eqref{eq:cong-sum} is $N(m, 3) = \frac{(3m)!}{6(m!)^3} S_m^{\,3} L_m$, because $S_3 = b_3 = 1$. The next admissible value of $q$ is $7$. By~\eqref{eq:q0} with $q_0 = 7$, all terms with $q \ge 7$ together are at most $S_n\exp(-(\log 7 - o(1)) b_n)$, which is $o(N(m,3))$ by~\eqref{eq:main-lower}.
+
+\emph{Several congruences with three classes.} Let $\sim_1 \ne \sim_2$ be two congruences of the same system, each with three classes. Every Steiner quasigroup of order $3$ is isomorphic to $\mathbb{F}_3$ with $x \star y = -x - y$. The two quotient maps therefore define a homomorphism $\varphi$ from $[n]$ to $\mathbb{F}_3^2$ with the same operation, which is the quasigroup of $\mathrm{AG}(2,3)$. The image of $\varphi$ is a subsystem of $\mathrm{AG}(2,3)$ that projects onto both coordinates, so it has order $3$ or $9$. If the order were $3$, both projections would be injective on the image and $\sim_1$ and $\sim_2$ would coincide. So the order is $9$, and the system has a congruence with nine classes. By~\eqref{eq:q0} with $q_0 = 9$, there are at most $S_n\exp(-(\log 9 - o(1))b_n)$ such systems when $n > 9$. Each of them has at most $3^n$ congruences with three classes. Thus the systems with more than one congruence with three classes contribute at most $3^n S_n\exp(-(\log 9 - o(1))b_n) = o(N(m, 3))$ to $N(m,3)$.
+
+It follows that $(1 - o(1))N(m,3)$ systems have exactly one congruence with three classes, and that all other non-simple systems number $o(N(m,3))$. The systems that have a further nontrivial congruence are also negligible, since that congruence has $q \ge 7$ classes. This proves the count and the last statement. The exponent follows from~\eqref{eq:main-lower} and (b).
+\end{proof}
+
+\subsection{Sparse forbidden graphs}
+
+Let $F$ be a graph on $[n]$ with degrees $a_v$ and $m = e(F)$ edges. Call $F$ \emph{divisible} if $n - 1 - a_v$ is even for every $v$ and $\binom{n}{2} - m$ is divisible by $3$. This is necessary for $K_n \setminus F$ to have a triangle decomposition. Here $n$ need not be admissible. For example, if $n \equiv 0, 2 \pmod 6$, then a perfect matching is divisible. We use the main theorem of~\cite{KurzTdHost}.
+
+\begin{proposition}[{\cite[Theorem~1.1(i)]{KurzTdHost}}]\label{prop:host}
+Fix $0 \le \alpha < 1/300$. Uniformly over all divisible graphs $F$ on $[n]$ with $\Delta(F) \le n^{\alpha}$, as $n \to \infty$,
+\[
+  \log\TD(K_n \setminus F) = \frac{n(n-1)}{6}(\log n - 2) + cn + C_0 - \frac{m}{3}\log n + \frac{1}{4n}\sum_v a_v^2 - \frac{m^2}{3n^2} - \frac{t_3(F)}{n} + o(1),
+\]
+where $c$ and $C_0$ are as in Proposition~\ref{prop:stsv4} and $t_3(F)$ is the number of triangles of $F$.
+\end{proposition}
+
+\noindent This is \texttt{PalomarTdHost.main\_thm\_1\_1\_i} in the pinned library. For a triangle decomposition $T$ of $K_n \setminus F$, a subsystem of order $w$ is a $w$-set $W$ such that the triples of $T$ inside $W$ form an $\STS(w)$ on $W$. Then no edge of $F$ lies inside $W$. We define $X_w(T)$, $X_{\ge 7}(T)$ and $X_{\ge 9}(T)$ as before.
+
+\begin{theorem}\label{thm:host}
+Fix $0 \le \alpha < 1/300$. Let $F$ be a divisible graph on $[n]$ with $\Delta(F) \le n^\alpha$, and let $\mathbf{T}$ be a uniformly random triangle decomposition of $K_n \setminus F$. As $n \to \infty$, uniformly in $F$,
+\[
+  \E[X_{\ge 9}(\mathbf{T})] \sim \PP(X_{\ge 9}(\mathbf{T}) \ge 1) \sim \frac{1}{432}\, n^{-3}
+  \qquad\text{and}\qquad
+  \PP(X_{\ge 7}(\mathbf{T}) = j) \longrightarrow e^{-1/168}\,\frac{(1/168)^j}{j!}
+\]
+for every fixed $j \ge 0$. So for each fixed $j$, the number of triangle decompositions of $K_n \setminus F$ with exactly $j$ proper nontrivial subsystems is $(1 + o(1))\, e^{-1/168}\, \frac{(1/168)^j}{j!}\, \TD(K_n \setminus F)$.
+\end{theorem}
+
+\begin{proof}
+Fix $\delta$ with $\alpha < \delta < 1/300$. All estimates are uniform in $F$.
+
+\emph{Containment.} Let $\mathcal{Q}$ be a partial system with $b$ blocks whose triples are triangles of $K_n \setminus F$, with repetition numbers $r_v \le \frac{1}{4} n^{\delta}$. Let $F'$ be the graph $F$ together with all pairs covered by $\mathcal{Q}$. It is divisible, has $m + 3b$ edges and degrees $a_v + 2r_v \le n^{\alpha} + \frac12 n^{\delta} \le n^{\delta}$ for large $n$, and $\PP(\mathcal{Q} \subseteq \mathbf{T}) = \TD(K_n \setminus F')/\TD(K_n \setminus F)$. We apply Proposition~\ref{prop:host} with exponent $\delta$ to both graphs. The degree term increases by $\frac{1}{n}\sum_v r_v(a_v + r_v) \le 3b\, n^{\delta - 1}$. The term $m^2/(3n^2)$ changes by $b(2m + 3b)/n^2 = O(b\, n^{\delta - 1})$. The number of triangles increases by at most $3b\, n^{\delta}$, since every new triangle contains one of the $3b$ new edges. Hence
+\begin{equation}\label{eq:host-contain}
+  \PP(\mathcal{Q} \subseteq \mathbf{T}) = (1 + o(1))\, n^{-b} \exp\bigl(O(b\, n^{\delta - 1})\bigr).
+\end{equation}
+
+\emph{Orders $w \le \frac12 n^{\delta}$.} An $\STS(w)$ has repetition numbers $(w-1)/2 \le \frac14 n^\delta$ and at most $n^{2\delta}$ blocks, so~\eqref{eq:host-contain} gives $(1 + o(1))n^{-b_w}$. For a fixed number of points, a proportion $1 - O(n^{\alpha - 1})$ of all placements avoids the edges of $F$. Therefore all calculations for fixed configurations in complete graphs remain valid. In particular $\E[X_9(\mathbf{T})] \sim \frac{1}{432} n^{-3}$, $\E[X_9(\mathbf{T})(X_9(\mathbf{T}) - 1)] = O(n^{-6})$, and by Lemma~\ref{lem:excess} the $j$th factorial moment of $X_7(\mathbf{T})$ tends to $\lambda^j$ for every fixed $j$. So $X_7(\mathbf{T})$ converges to $\mathrm{Poisson}(\lambda)$. The orders from $13$ to $\frac12 n^\delta$ contribute $O(n^{-13})$ as in Section~\ref{sec:reg1}, where now $\log w \le \delta\log n$ with $\delta < 1/300$.
+
+\emph{Orders $\frac12 n^{\delta} < w \le n^{(1 + \zeta)/2}$, where $\zeta := (\alpha + \delta)/2$.} We follow Section~\ref{sec:reg2} with $r = \lfloor \frac14 n^{\delta}\rfloor$ and $b_0 = \lfloor wr/12\rfloor$. The base of the union bound is $O(w^2/(rn)) = O(n^{\zeta - \delta})$, which is a negative power of $n$ because $\zeta < \delta$, and the correction $\exp(O(b_0 n^{\delta-1}))$ is absorbed. Since $r \to \infty$, the factor $n^w$ is absorbed as well, and the sum of $\E[X_w(\mathbf{T})]$ over this range is at most $\exp(-n^{2\delta})$ for large $n$.
+
+\emph{Orders $w > n^{(1+\zeta)/2}$.} Let $x \notin W$. For each $u \in W$ with $xu \notin F$, the third point of the triple through $x$ and $u$ lies outside $W$, and these points are distinct. Thus $w - a_x \le n - w - 1$, and so $w \le \frac12(n + n^{\alpha})$. Then
+\[
+  \E[X_w(\mathbf{T})] = \sum_{W} \frac{S_w\, \TD(K_n \setminus (F \cup K_W))}{\TD(K_n \setminus F)},
+\]
+where $W$ runs over the $w$-sets that contain no edge of $F$. We apply Theorem~\ref{thm:entropy} to $K_n \setminus (F \cup K_W)$. The function $J$ is increasing, because $\log\Gamma(t+1)/t$ is. So we may replace each codegree by the larger codegree in $K_n \setminus K_W$. The bound is then the one for $K_n \setminus K_W$ minus the sum of $J$ over the $m$ edges of $F$. These edges have codegree at least $n - w - 1 \ge n/3$ in $K_n \setminus K_W$. By Stirling's inequality $\log\Gamma(t+1) \ge t\log t - t$ we have
+\begin{equation}\label{eq:J-lower}
+  J(k) \ge \frac{1}{3(k-1)}\int_1^k (\log t - 1)\,dt = \frac{\log k - 2}{3} + \frac{\log k}{3(k-1)} \ge \frac{\log k - 2}{3} \qquad (k \ge 2),
+\end{equation}
+so the removed sum is at least $\frac{m}{3}\log n - O(m)$. By Proposition~\ref{prop:host}, $\log\TD(K_n \setminus F) \ge \frac{n(n-1)}{6}(\log n - 2) - \frac m3\log n - O(n^{2\alpha})$. The two terms $\frac m3 \log n$ cancel, and what remains is the bound~\eqref{eq:T} with an additional error $O(m) + O(n^{2\alpha}) = O(n^{1+\alpha})$. Its third term is at most $-(\frac16 - o(1))w^2 \le -(\frac16 - o(1)) n^{1 + \zeta}$, its second term is negative, and the remaining terms are $O(n\log^2 n)$. Since $\zeta > \alpha \ge 0$, the third term dominates, and the sum over this range is at most $\exp(-\frac17 n^{1+\zeta})$ for large $n$.
+
+These estimates give the first claim. The second follows from it and the limit law for $X_7(\mathbf{T})$, exactly as in the proof of Theorem~\ref{thm:main}.
+\end{proof}
+
+\subsection{A sharper form of the entropy bound}
+
+The function $J$ in Theorem~\ref{thm:entropy} can be replaced by a finite sum that is smaller for every codegree $k \ge 2$. Put $f_j := \log(j!)/j$ for integers $j \ge 1$, let $\Jlin(1) := 0$, and let
+\[
+  \Jlin(k) := \frac{f_1 + 2\sum_{j=2}^{k-1} f_j + f_k}{6(k - 1)} \qquad (k \ge 2).
+\]
+
+\begin{theorem}\label{thm:jlin}
+For every finite simple graph $G$ with $\TD(G) \ge 1$,
+\[
+  \log\TD(G) \le \sum_{e \in E(G)} \Jlin(c_G(e)),
+\]
+and $\Jlin(k) < J(k)$ for every $k \ge 2$. Equality holds for the octahedron $K_{2,2,2}$.
+\end{theorem}
+
+\begin{proof}
+Let $\ell$ be the function on $[1, \infty)$ that interpolates the values $f_1, f_2, \dots$ linearly between consecutive integers. By Step~4 of the proof of Theorem~\ref{thm:entropy}, $\log\Gamma(t+1)/t$ is strictly concave. So $\ell$ is concave, it agrees with $\log\Gamma(t+1)/t$ at the integers, and it lies strictly below this function everywhere else. The degrees $d_x$ are integers, so Step~4 remains valid with $\ell(t)$ in place of $\log\Gamma(t+1)/t$. The same substitution $t = 1 + (k-1)p^3$ now leads to
+\[
+  \frac{1}{3(k-1)}\int_1^k \ell(t)\,dt = \frac{1}{3(k-1)}\sum_{j=1}^{k-1}\frac{f_j + f_{j+1}}{2} = \Jlin(k),
+\]
+because the trapezoid rule is exact for piecewise linear functions. The strict inequality for $J$ follows from the strict inequality between the integrands. The graph $K_{2,2,2}$ has $12$ edges, all of codegree $2$, and two triangle decompositions, and $12\,\Jlin(2) = 12 \cdot \frac{\log 2}{12} = \log 2$.
+\end{proof}
+
+\begin{remark}\label{rem:jlin-lean}
+Theorem~\ref{thm:jlin} is also the limiting case of the discrete bound that is verified in Lean (Section~\ref{sec:lean}). Adding isolated vertices to $G$ does not change $\TD(G)$ or the codegrees. If the total number $N$ of vertices tends to infinity, then $J_{\mathrm{disc}}(N, k) \to \Jlin(k)$ for each fixed $k$.
+\end{remark}
+
+\section{The Lean~4 formalization}\label{sec:lean}
+
+\paragraph{Scope.} Theorem~\ref{thm:main}(1)--(5), except for the total variation bound in~(2), Lemma~\ref{lem:greedy}, and Theorem~\ref{thm:entropy} in the discrete form described below are formally verified in Lean~4.37.0 with Mathlib~v4.37.0, relative to the pinned libraries \texttt{StsV4} (commit \texttt{61e1526307\allowbreak b8a7b39868\allowbreak 5c0305e6d4\allowbreak 9ef5ec5947}) and \texttt{TdHost} (commit \texttt{ae41e1fe91\allowbreak 319116c0ec\allowbreak c2e89dbcec\allowbreak b79849c2aa}). These libraries supply Propositions~\ref{prop:stsv4} and~\ref{prop:tdhost} as proved Lean theorems, and a reader who wishes to rely on the verification must rely on them as well. Lemma~\ref{lem:simple} and the value $S_9 = 840$ are also proved in the library. The continuous form of Theorem~\ref{thm:entropy}, the total variation bound, which follows in one line from the verified rate, and all of Section~\ref{sec:ext} are proved in this paper only. Table~\ref{tab:lean} lists the declarations.
+
+\begin{table}[h]
+\centering
+\small
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{@{}ll@{}}
+\toprule
+\textbf{Result in this paper} & \textbf{Declaration in \texttt{PalomarStsSubsystems}} \\
+\midrule
+Theorem~\ref{thm:main}(1), order at least $9$ & \texttt{order\_ge\_9\_rate} \\
+Theorem~\ref{thm:main}(2), Poisson limit law & \texttt{heinlein\_ostergard\_poisson} \\
+Theorem~\ref{thm:main}(3), probability of planarity & \texttt{quackenbush\_exact\_limit} \\
+Theorem~\ref{thm:main}(4), number of planar systems & \texttt{planar\_sts\_asymptotic} \\
+Theorem~\ref{thm:main}(5), rate and number of simple systems & \texttt{simple\_sts\_asymptotic} \\
+Theorem~\ref{thm:entropy}, discrete form & \texttt{universal\_entropy\_bound} \\
+Lemma~\ref{lem:greedy} & \texttt{greedy\_subpacking\_extraction} \\
+\bottomrule
+\end{tabular}
+\caption{The seven main statements in Lean.}
+\label{tab:lean}
+\end{table}
+
+\paragraph{The discrete entropy bound.} The formal proof avoids the Gamma function and integration. The continuous marks are replaced by a uniformly random permutation $\pi$ of the $n$ vertices, with ranks $k = 0, \dots, n-1$ and the highest rank exposed first. The six points of Step~3 are distinct, so
+\[
+  \PP(x \in I_v,\, \pi(v) = k) = \frac{k(k-1)}{n(n-1)(n-2)},
+\]
+\[
+  \E[d_x(H_v) \mid x \in I_v,\, \pi(v) = k] = 1 + (c_G(v,x) - 1)\,\frac{(k-2)(k-3)(k-4)}{(n-3)(n-4)(n-5)}.
+\]
+The sequence $a_d := \frac{\log(d!)}{2d}$ is strictly concave. Indeed, after multiplication by $2d(d-1)(d+1)$ the inequality $a_{d+1} - 2a_d + a_{d-1} < 0$ becomes $\Sigma(d) > d(d-1)\log(1 + 1/d)$ with $\Sigma(d) := 2d\log d - 2\log(d!)$. The right-hand side is at most $d - 1$, while $\Sigma(2) = 2\log 2 > 1$ and $\Sigma(d+1) - \Sigma(d) = 2d\log(1 + 1/d) \ge \frac{2d}{d+1} \ge 1$. Jensen's inequality for the piecewise linear interpolation of $2a_d$ then gives $\log\TD(G) \le \sum_e J_{\mathrm{disc}}(n, c_G(e))$ with an explicit finite sum $J_{\mathrm{disc}}$, and the library proves
+\begin{equation}\label{eq:jdisc}
+  J_{\mathrm{disc}}(n, k) \le \frac{\log k - 2}{3} + \frac{120\log^2 n}{k} \qquad (n \ge 6,\ 2 \le k \le n).
+\end{equation}
+
+\paragraph{How the two versions are used.} The paper and the formalization use different versions of the entropy bound, and they divide Regimes~II and~III at different points. Section~\ref{sec:reg3} uses the continuous function $J$. Its error term has the small constant $\frac{1}{12}$, so it can start at $w = 2\sqrt{n\log n}$. The Lean proof uses only~\eqref{eq:jdisc}. The constant $120$ is too large for that starting point, so the Lean proof starts Regime~III at $w > n^{501/1000}$. There $w^2/6$ exceeds $\frac16 n^{1 + 1/500}$, while the total error from~\eqref{eq:jdisc} is $O(n\log^2 n)$. By Remark~\ref{rem:overlap}, Regime~II covers all smaller orders. Both routes are complete.
+
+\paragraph{Checks.} The package has $14$ Lean files with $7{,}577$ lines in total. The nine proof modules contain $7{,}016$ lines and $103$ theorems and lemmas. The file \texttt{StsSubsystemsChallenge.lean} states the definitions and the seven theorems over Mathlib alone, with the proofs left open, and \texttt{StsSubsystemsSolution.lean} proves the same statements. A script compares the two in the Lean kernel. Apart from the file with open proofs, the build treats warnings as errors, no proof uses \texttt{sorry} or \texttt{native\_decide}, and the axioms used are Lean's three standard ones (\texttt{propext}, \texttt{Classical.choice}, \texttt{Quot.sound}). The compiled modules of this package are replayed with \texttt{leanchecker}. A separate Python script checks the constants and small cases of this paper, including those of Section~\ref{sec:ext}.
+
+\section*{Acknowledgements and declarations}
+
+The author is an independent researcher. The argument, the Lean formalization and the text were developed with substantial assistance from AI systems, under the direction of the author, who takes full responsibility for the content. Separate AI models reviewed earlier drafts and prompted corrections. The paper has not been peer reviewed. The manuscript is licensed under CC BY~4.0 and the code under the MIT License.
+
+\begin{thebibliography}{99}
+
+\bibitem{AllsopWanless2024}
+J.~Allsop and I.~M.~Wanless,
+\emph{Subsquares in random Latin rectangles},
+Combinatorica \textbf{45} (2025), no.~3 (arXiv:2409.08446).
+
+\bibitem{AlonFriedland2008}
+N.~Alon and S.~Friedland,
+\emph{The maximum number of perfect matchings in graphs with a given degree sequence},
+Electron.\ J.\ Combin.\ \textbf{15} (2008), Note~13.
+
+\bibitem{Armanious2003}
+M.~H.~Armanious,
+\emph{Semi-planar Steiner quasigroups of cardinality $3n$},
+Australas.\ J.\ Combin.\ \textbf{27} (2003), 13--21.
+
+\bibitem{Bregman1973}
+L.~M.~Br\'egman,
+\emph{Some properties of nonnegative matrices and their permanents},
+Soviet Math.\ Dokl.\ \textbf{14} (1973), 945--949.
+
+\bibitem{DKKS2023}
+A.~Divoux, T.~Kelly, C.~Kennedy, and J.~Sidhu,
+\emph{Subsquares in random Latin squares and rectangles},
+J.\ Combin.\ Des.\ \textbf{34} (2026), no.~4, 184--197 (arXiv:2311.04152).
+
+\bibitem{Egorychev1981}
+G.~P.~Egorychev,
+\emph{The solution of van der Waerden's problem for permanents},
+Adv.\ Math.\ \textbf{42} (1981), no.~3, 299--305.
+
+\bibitem{Falikman1981}
+D.~I.~Falikman,
+\emph{Proof of the van der Waerden conjecture regarding the permanent of a doubly stochastic matrix},
+Math.\ Notes \textbf{29} (1981), no.~6, 475--479.
+
+\bibitem{FerberKwan2019}
+A.~Ferber and M.~Kwan,
+\emph{Almost all Steiner triple systems are almost resolvable},
+Forum Math.\ Sigma \textbf{8} (2020), e39 (arXiv:1907.06744).
+
+\bibitem{GMW2024}
+M.~J.~Gill, A.~Mammoliti, and I.~M.~Wanless,
+\emph{Canonical labelling of Latin squares in average-case polynomial time},
+Random Structures Algorithms \textbf{66} (2025), no.~4 (arXiv:2402.06205).
+
+\bibitem{HeinleinOstergard2021}
+D.~Heinlein and P.~R.~J.~\"Osterg\aa rd,
+\emph{Steiner triple systems of order $21$ with subsystems},
+Glas.\ Mat.\ \textbf{58} (2023), no.~2, 233--245 (arXiv:2104.06825).
+
+\bibitem{Keevash2018}
+P.~Keevash,
+\emph{Counting designs},
+J.\ Eur.\ Math.\ Soc.\ \textbf{20} (2018), no.~4, 903--927.
+
+\bibitem{KKMP2026}
+L.~Kopfov\'a, M.~Kwan, R.~Montgomery, and K.~Petrova,
+\emph{Asymptotic probabilities in random Latin squares},
+arXiv:2611.24564 (2026).
+
+\bibitem{KurzStsV4}
+J.~Kurz,
+\emph{The Asymptotic Number of Steiner Triple Systems}, v5.0,
+Zenodo (December 2026), \href{https://doi.org/10.5281/zenodo.25704666}{doi:10.5281/zenodo.25704666}.
+
+\bibitem{KurzTdHost}
+J.~Kurz,
+\emph{The Asymptotic Number of Triangle Decompositions of Nearly Complete Graphs}, v2.0,
+Zenodo (December 2026), \href{https://doi.org/10.5281/zenodo.25703383}{doi:10.5281/zenodo.25703383}, Hexagon Math 2612.09921.
+
+\bibitem{Kwan2016}
+M.~Kwan,
+\emph{Almost all Steiner triple systems have perfect matchings},
+Proc.\ Lond.\ Math.\ Soc.\ (3) \textbf{121} (2020), no.~6, 1468--1495 (arXiv:1611.02246).
+
+\bibitem{LinialLuria2013}
+N.~Linial and Z.~Luria,
+\emph{An upper bound on the number of Steiner triple systems},
+Random Structures Algorithms \textbf{43} (2013), no.~4, 399--406.
+
+\bibitem{vanLintWilson2001}
+J.~H.~van~Lint and R.~M.~Wilson,
+\emph{A Course in Combinatorics}, 2nd ed.,
+Cambridge University Press, 2001.
+
+\bibitem{McKayWanless1999}
+B.~D.~McKay and I.~M.~Wanless,
+\emph{Most Latin squares have many subsquares},
+J.\ Combin.\ Theory Ser.\ A \textbf{86} (1999), 322--347.
+
+\bibitem{Quackenbush1980}
+R.~W.~Quackenbush,
+\emph{Algebraic speculations about Steiner systems},
+Ann.\ Discrete Math.\ \textbf{7} (1980), 25--35.
+
+\bibitem{Radhakrishnan1997}
+J.~Radhakrishnan,
+\emph{An entropy proof of Bregman's theorem},
+J.\ Combin.\ Theory Ser.\ A \textbf{77} (1997), no.~1, 161--164.
+
+\bibitem{Robbins1955}
+H.~Robbins,
+\emph{A remark on Stirling's formula},
+Amer.\ Math.\ Monthly \textbf{62} (1955), no.~1, 26--29.
+
+\end{thebibliography}
+
+\end{document}

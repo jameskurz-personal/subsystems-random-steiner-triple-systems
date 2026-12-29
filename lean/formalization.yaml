@@ -1,0 +1,187 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
+version: "v0.4"
+
+project:
+  name: "StsSubsystems: Subsystems of Random Steiner Triple Systems"
+  description: >-
+    Lean 4.37.0 formalization, over Mathlib v4.37.0, of the core results of "Subsystems of Random
+    Steiner Triple Systems". The results are formally verified relative to two pinned libraries by the
+    same author, StsV4 (commit 61e1526307b8a7b398685c0305e6d49ef5ec5947) and TdHost
+    (commit ae41e1fe91319116c0ecc2e89dbcecb79849c2aa), which supply the asymptotic number of Steiner
+    triple systems, the Poisson law for Fano planes, and containment probabilities for sparse partial
+    systems as proved Lean theorems. Verified here: Theorem 1(1) (the rate (1/432 + o(1)) n^{-3} for
+    E[X_{>= 9}] and P(X_{>= 9} >= 1)), Theorem 1(2) (the Poisson(1/168) limit law for all proper
+    nontrivial subsystems, Conjecture 1 of Heinlein and Ostergard), Theorem 1(3) (the probability of
+    planarity tends to e^{-1/168}), Theorem 1(4) (the asymptotic number of planar systems, constant
+    e^{65/252}), Theorem 1(5) (non-simple systems have probability O(n^{-3}); the number of simple
+    systems, constant e^{19/72}), Theorem 2 in discrete form (an entropy bound for triangle
+    decompositions of every finite simple graph) and Lemma 3 (greedy extraction of sparse partial
+    systems), together with Lemma 4 and the exact count S_9 = 840. The continuous form of Theorem 2
+    and all results of Section 6 of the paper (Lemma 5 and Theorems 6 to 10) are proved in the paper
+    only and are not formalized.
+    The package has 14 Lean files with 7,577 lines: nine modules in StsSubsystems/ with 7,016 lines
+    and 103 theorems and lemmas, StsSubsystems.lean, StsSubsystemsSolution.lean,
+    StsSubsystemsAudit.lean, the Mathlib-only specification StsSubsystemsChallenge.lean with seven
+    intentional stubs, and scripts/KernelComparator.lean.
+  authors:
+    - James Kurz
+  responsible_maintainers:
+    - James Kurz
+  license: CC-BY-4.0
+
+classification:
+  arxiv:
+    - math.CO
+    - math.PR
+  msc2020:
+    - 05B07
+    - 05A16
+    - 05C70
+    - 05C80
+    - 60C05
+
+sources:
+  - title: "Subsystems of Random Steiner Triple Systems"
+    authors:
+      - James Kurz
+    id: "preprint-2026-12"
+    type: paper
+    location: "Preprint (December 2026), Theorem 1(1)--(5), Theorem 2 (discrete form, Section 7), Lemma 3 and Lemma 4. Section 6 is not formalized."
+    relationship: formalizes
+    author_endorsement: participated
+    note: >-
+      Preprint by James Kurz (ORCID 0009-0005-1784-7675, independent researcher).
+  - title: "The Asymptotic Number of Steiner Triple Systems"
+    authors:
+      - James Kurz
+    id: "10.5281/zenodo.25704666"
+    type: paper
+    location: "Version 5.0 (Concept DOI 10.5281/zenodo.25651760), December 2026. Supplies the pinned Lean 4 library StsV4 (commit 61e1526307b8a7b398685c0305e6d49ef5ec5947)."
+    relationship: background
+    note: "Supplies exact asymptotics for S_n (StsV4.Main.main_thm_1_1, main_thm_1_1_log) and Poisson(1/168) convergence of Fano planes (StsV4.Main.theorem_1_4_iii_poisson_prob)."
+  - title: "The Asymptotic Number of Triangle Decompositions of Nearly Complete Graphs"
+    authors:
+      - James Kurz
+    id: "10.5281/zenodo.25703383"
+    type: paper
+    location: "Version 2.0, December 2026 (Hexagon Math 2612.09921). Supplies the pinned Lean 4 library TdHost (commit ae41e1fe91319116c0ecc2e89dbcecb79849c2aa)."
+    relationship: background
+    note: "Supplies uniform containment probabilities for sparse partial Steiner triple systems (PalomarTdHost.cor_1_4_partial)."
+  - title: "Steiner triple systems of order 21 with subsystems"
+    authors:
+      - Daniel Heinlein
+      - Patric R. J. Ostergard
+    id: "arXiv:2104.06825"
+    type: paper
+    location: "Glasnik Matematicki 58 (2023), no. 2, 233--245 (arXiv:2104.06825), Conjecture 1"
+    relationship: background
+    note: "Conjecture 1: the number of sub-STS(w)s tends to Poisson(1/168) for w = 7 and to Poisson(0) for w > 7."
+  - title: "Algebraic speculations about Steiner systems"
+    authors:
+      - Robert W. Quackenbush
+    id: "10.1016/S0167-5060(08)70168-7"
+    type: paper
+    location: "Annals of Discrete Mathematics 7 (1980), 25--35"
+    relationship: background
+    note: "Conjectured that almost all Steiner triple systems have no proper nontrivial subsystem (limit 1). The limit is e^{-1/168}."
+
+status:
+  overall: proved
+  notes: >-
+    The seven main statements (Theorem 1(1)--(5), Theorem 2 in discrete form, Lemma 3) are proved
+    relative to the pinned StsV4 and TdHost libraries, with no sorry, no native_decide, and only
+    Lean's three standard axioms [propext, Classical.choice, Quot.sound]. Section 6 of the paper is
+    not part of the formalization.
+
+related_formalizations:
+  - name: "StsV4: The Asymptotic Number of Steiner Triple Systems"
+    url: "https://github.com/jameskurz-personal/steiner-triple-systems-asymptotics"
+    relationship: builds-on
+    note: "Pinned via Lake at commit 61e1526307b8a7b398685c0305e6d49ef5ec5947 (subDir = lean)."
+  - name: "TdHost: The Asymptotic Number of Triangle Decompositions of Nearly Complete Graphs"
+    url: "https://github.com/jameskurz-personal/triangle-decompositions-nearly-complete-graphs"
+    relationship: builds-on
+    note: "Pinned via Lake at commit ae41e1fe91319116c0ecc2e89dbcecb79849c2aa (subDir = lean)."
+
+fidelity:
+  assessment: faithful
+  notes: >-
+    StsSubsystemsChallenge.lean defines IsSTS, IsTriangleDecomp, SteinerTripleSystem, stsCount,
+    TriangleDecomp, tdCount, Admissible, orders, uProb, uExp, IsSubsystem, subsystemsOfOrder,
+    subsystemCount, Xge7, Xge9, IsPlanar, planarStsCount, IsThirdPoint, IsCongruence, IsSimple,
+    simpleStsCount, repCount, planarStsFormula, simpleStsFormula, codegree, edgeCodegree,
+    discreteA, piecewiseA, permWeight, permProb3, and discreteJ directly over Mathlib's
+    SimpleGraph (Fin n), Finset, Sym2, and Real without auxiliary axiomatizations or hidden
+    hypotheses.
+
+alignment:
+  - informal_claim: "Theorem 2 (concave entropy bound, discrete form)"
+    declaration: "PalomarStsSubsystems.universal_entropy_bound"
+    module: StsSubsystemsSolution
+    specification: StsSubsystemsChallenge
+    status: proved
+    note: "For every finite simple graph G on Fin n with tdCount G >= 1, log TD(G) <= sum_{e in E(G)} J_disc(n, c_G(e))."
+  - informal_claim: "Lemma 3 (greedy extraction)"
+    declaration: "PalomarStsSubsystems.greedy_subpacking_extraction"
+    module: StsSubsystemsSolution
+    specification: StsSubsystemsChallenge
+    status: proved
+    note: "Every STS(w) (w >= 7) contains a partial subsystem Q of size floor(w r / 12) with max repetition <= r for 1 <= r <= (w - 1) / 2."
+  - informal_claim: "Theorem 1(1) (rate for subsystems of order >= 9)"
+    declaration: "PalomarStsSubsystems.order_ge_9_rate"
+    module: StsSubsystemsSolution
+    specification: StsSubsystemsChallenge
+    status: proved
+    note: "E[X_{>= 9}(S)] * n^3 -> 1/432 and P(X_{>= 9}(S) >= 1) * n^3 -> 1/432 along admissible orders."
+  - informal_claim: "Theorem 1(2) (Heinlein-Ostergard Conjecture 1: Poisson(1/168) limit law)"
+    declaration: "PalomarStsSubsystems.heinlein_ostergard_poisson"
+    module: StsSubsystemsSolution
+    specification: StsSubsystemsChallenge
+    status: proved
+    note: "For every k in N, P(X_{>= 7}(S) = k) -> e^{-1/168} (1/168)^k / k! along admissible orders."
+  - informal_claim: "Theorem 1(3) (probability of planarity)"
+    declaration: "PalomarStsSubsystems.quackenbush_exact_limit"
+    module: StsSubsystemsSolution
+    specification: StsSubsystemsChallenge
+    status: proved
+    note: "P(S is planar) = P(X_{>= 7}(S) = 0) -> e^{-1/168} along admissible orders."
+  - informal_claim: "Theorem 1(4) (asymptotic number of planar systems)"
+    declaration: "PalomarStsSubsystems.planar_sts_asymptotic"
+    module: StsSubsystemsSolution
+    specification: StsSubsystemsChallenge
+    status: proved
+    note: "|STS_planar(n)| / planarStsFormula(n) -> 1 with leading constant sqrt(3/2) * e^{65/252}."
+  - informal_claim: "Theorem 1(5) (almost all systems are simple)"
+    declaration: "PalomarStsSubsystems.simple_sts_asymptotic"
+    module: StsSubsystemsSolution
+    specification: StsSubsystemsChallenge
+    status: proved
+    note: "P(S is not simple) = O(n^{-3}) and |STS_simple(n)| / simpleStsFormula(n) -> 1 with leading constant sqrt(3/2) * e^{19/72}."
+
+automation:
+  methods:
+    - method: agent
+      models:
+        - Google Gemini
+        - Anthropic Claude
+      tool_setup: >-
+        Human-directed proof architecture, Lean 4.37.0 formalization, independent hostile-referee
+        mathematical auditing, and full Lean kernel + leanchecker + KernelComparator verification
+        orchestrated by James Kurz.
+      notes: >-
+        James Kurz chose the problem, directed the proof and formalization, set all verification
+        boundaries, and takes full responsibility for the formalization and companion manuscript.
+
+review:
+  status: self-assessed
+  notes: >-
+    Mechanical verification on Lean 4.37.0 (macOS ARM64, 29 December 2026): clean
+    `LEAN_NUM_THREADS=2 lake build --wfail StsSubsystems StsSubsystemsSolution StsSubsystemsAudit`
+    exits 0 with 0 errors and 0 warnings (18,843 jobs), and `lake build StsSubsystemsChallenge`
+    compiles the 7-stub specification separately; `LEAN_NUM_THREADS=1 lake env leanchecker` exits 0
+    on StsSubsystemsSolution, StsSubsystems, and StsSubsystemsAudit; `StsSubsystemsAudit.lean`
+    passes 17 `#guard_msgs` `#print axioms` checks confirming strict dependence on
+    [propext, Classical.choice, Quot.sound]; `scripts/KernelComparator.lean comparator.json`
+    returns PASS with 7/7 definitional statement equality, 40 reachable project constants and
+    18,288 library constants matched, and negative control rejecting StsSubsystemsChallenge as its
+    own solution. Not externally peer-reviewed.
